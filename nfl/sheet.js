@@ -399,8 +399,8 @@
         return teamBlockHtml(d, side, c ? catTableHtml(d, side, c, fl) : `<div class="ns-empty ns-tdnone">No ${esc(String(titles[key]).toLowerCase())} stats</div>`);
       }).join("");
       const lc = sides.map(side => catsOf(d, side).find(x => x.key === key)).find(Boolean), lg = strs(lc && lc.long);
-      const legend = strs(lc && lc.labels).map((l, i) => (lg[i] && lg[i] !== l ? `<span><b>${esc(l)}</b> ${esc(lg[i])}</span>` : "")).join("");
-      const legendHtml = legend ? `<p class="ns-legend">${legend}</p>` : "";
+      const legendSpansHtml = strs(lc && lc.labels).map((l, i) => (lg[i] && lg[i] !== l ? `<span><b>${esc(l)}</b> ${esc(lg[i])}</span>` : "")).join("");
+      const legendHtml = legendSpansHtml ? `<p class="ns-legend">${legendSpansHtml}</p>` : "";
       return `<h3 class="ns-ph">${esc(titles[key])}</h3>${legendHtml}<div class="${esc(sides.length === 1 ? "ns-pgrid one" : "ns-pgrid")}">${blocksHtml}</div>`;
     }).join("");
   }

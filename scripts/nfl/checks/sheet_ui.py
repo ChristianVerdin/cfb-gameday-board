@@ -647,6 +647,7 @@ def test_sheet_all_stats(check):
     check.true("all stats tables", a.count('class="ns-pt ns-at"') >= 2 * 5, str(a.count('class="ns-pt ns-at"')))
     check.true("sticky player column header", '<th scope="col" class="ns-pn">Player</th>' in a)
     check.true("headers carry long titles", 'title="Completions/Attempts"' in a)
+    check.true("visible legend per category", a.count('class="ns-legend"') >= 5 and "<b>C/ATT</b> Completions/Attempts" in a)
     check.true("a totals row per table", a.count('class="ns-ptot"') >= 10)
     check.true("categories in contract order", [a.index(f'<h3 class="ns-ph">{t}</h3>') for t in ("Passing", "Rushing", "Receiving", "Defense", "Punting")] == sorted(a.index(f'<h3 class="ns-ph">{t}</h3>') for t in ("Passing", "Rushing", "Receiving", "Defense", "Punting")))
     check.true("player names and values", "J. Brissett" in a and "13/27" in a and "251" in a)
