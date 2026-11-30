@@ -292,6 +292,7 @@
   const PSIDES = ["away", "home"];
   const TD_KINDS = [["rush", "RUSH"], ["rec", "REC"], ["ret", "RET"], ["def", "DEF"]];
   function validPsort(v) { return PSORTS.some(s => s[0] === v) ? v : "rec"; }
+  function validBview(v) { return v === "all" ? "all" : "sum"; }
   function validPteam(v) { return v === "away" || v === "home" ? v : "both"; }
   // Rows from the payload: objects only, so one malformed entry never takes the whole sheet down.
   function rowsOf(v) { return Array.isArray(v) ? v.filter(r => r && typeof r === "object") : []; }
@@ -354,13 +355,70 @@
     return `<div class="ns-pgrid ns-tds">${blocksHtml}</div>`;
   }
 
-  function playersControlsHtml(d, ui) {
+  function playersControlsHtml(d, ui, noSort) {
     const pt = validPteam(ui && ui.pteam), ps = validPsort(ui && ui.psort);
     const teams = [["both", "Both"], ["away", d.teams.away.abbr], ["home", d.teams.home.abbr]];
     const teamBtnHtml = teams.map(([id, label]) => `<button class="ns-fbtn${pt === id ? " active" : ""}" data-pteam="${esc(id)}" aria-pressed="${pt === id ? "true" : "false"}">${esc(label)}</button>`).join("");
     const sortBtnHtml = PSORTS.map(([id, label]) => `<button class="ns-fbtn${ps === id ? " active" : ""}" data-psort="${esc(id)}" aria-pressed="${ps === id ? "true" : "false"}">${esc(label)}</button>`).join("");
-    return `<div class="ns-pctl"><div class="ns-pgrp" role="group" aria-label="Show team"><span class="ns-plab">Show</span>${teamBtnHtml}</div>
-      <div class="ns-pgrp" role="group" aria-label="Sort receivers"><span class="ns-plab">Sort receivers</span>${sortBtnHtml}</div></div>`;
+    const sortHtml = noSort ? "" : `<div class="ns-pgrp" role="group" aria-label="Sort receivers"><span class="ns-plab">Sort receivers</span>${sortBtnHtml}</div>`;
+    return `<div class="ns-pctl"><div class="ns-pgrp" role="group" aria-label="Show team"><span class="ns-plab">Show</span>${teamBtnHtml}</div>${sortHtml}</div>`;
+  }
+
+  // All stats: d.playerBox ({ ready, away: [Category], home: [Category] }), ESPN's own display strings, never recomputed.
+  function boxReady(d) { return Boolean(d && d.playerBox && d.playerBox.ready); }
+  function catsOf(d, side) { return rowsOf(d && d.playerBox && d.playerBox[side]).filter(c => c.key != null); }
+  function strs(v) { return Array.isArray(v) ? v.map(x => (x == null ? "" : String(x))) : []; }
+  function bviewHtml(ui) {
+    const v = validBview(ui && ui.bview);
+    const btnHtml = [["sum", "Summary"], ["all", "All stats"]].map(([id, label]) => `<button class="ns-fbtn${v === id ? " active" : ""}" data-bview="${esc(id)}" aria-pressed="${v === id ? "true" : "false"}">${esc(label)}</button>`).join("");
+    return `<div class="ns-pctl ns-bview"><div class="ns-pgrp" role="group" aria-label="Player stats view"><span class="ns-plab">View</span>${btnHtml}</div></div>`;
+  }
+  function catTableHtml(d, side, c, flash) {
+    const fl = flash || new Set(), labels = strs(c.labels), long = strs(c.long), n = labels.length;
+    const fk = (id, f) => flashKey(side, "pb:" + c.key, id, f);
+    const headHtml = labels.map((l, i) => `<th scope="col" class="ns-n"${long[i] ? ` title="${esc(long[i])}"` : ""}>${esc(l)}</th>`).join("");
+    const bodyHtml = rowsOf(c.rows).map((r, ri) => {
+      const id = r.id !== "" && r.id != null ? r.id : "#" + ri, st = strs(r.stats);
+      const cellsHtml = Array.from({ length: n }, (_, i) => `<td class="ns-n${fl.has(fk(id, i)) ? " ns-chg" : ""}">${esc(st[i] == null ? "" : st[i])}</td>`).join("");
+      const posHtml = r.pos ? `<i class="ns-jn ns-pos">${esc(r.pos)}</i>` : "";
+      const nameHtml = `<th scope="row" class="ns-pn${fl.has(fk(id, "row")) ? " ns-chg" : ""}" title="${esc(r.name)}">${r.no ? `<i class="ns-jn">#${esc(r.no)}</i>` : ""}<span>${esc(shortName(r.name))}</span>${posHtml}</th>`;
+      return `<tr>${nameHtml}${cellsHtml}</tr>`;
+    }).join("");
+    const tot = strs(c.totals);
+    const totCellsHtml = Array.from({ length: n }, (_, i) => `<td class="ns-n">${esc(tot[i] == null ? "" : tot[i])}</td>`).join("");
+    const totHtml = tot.length ? `<tr class="ns-ptot"><th scope="row">Total</th>${totCellsHtml}</tr>` : "";
+    return `<div class="ns-pw"><table class="ns-pt ns-at" aria-label="${esc(String(c.title || c.key) + ", " + d.teams[side].abbr)}"><thead><tr><th scope="col" class="ns-pn">Player</th>${headHtml}</tr></thead><tbody>${bodyHtml}${totHtml}</tbody></table></div>`;
+  }
+  function allStatsHtml(d, ui, flash) {
+    const fl = flash || new Set(), sides = sidesOf(ui), seen = [], titles = {};
+    for (const side of sides) for (const c of catsOf(d, side)) if (!(c.key in titles)) { titles[c.key] = c.title || c.key; seen.push(c.key); }
+    if (!boxReady(d) || !seen.length) return `<p class="ns-note">Player stats are not available yet.</p>`;
+    return seen.map(key => {
+      const blocksHtml = sides.map(side => {
+        const c = catsOf(d, side).find(x => x.key === key);
+        return teamBlockHtml(d, side, c ? catTableHtml(d, side, c, fl) : `<div class="ns-empty ns-tdnone">No ${esc(String(titles[key]).toLowerCase())} stats</div>`);
+      }).join("");
+      return `<h3 class="ns-ph">${esc(titles[key])}</h3><div class="${esc(sides.length === 1 ? "ns-pgrid one" : "ns-pgrid")}">${blocksHtml}</div>`;
+    }).join("");
+  }
+  // Changed cells between two polls: keys "side:pb:cat:id:col" (col is a stat index or "row" for a new player).
+  function boxDiff(prevD, nextD) {
+    const keys = [];
+    if (!boxReady(prevD) || !boxReady(nextD)) return keys;
+    for (const side of PSIDES) {
+      for (const c of catsOf(nextD, side)) {
+        const old = catsOf(prevD, side).find(x => x.key === c.key);
+        if (!old) continue;
+        const prior = new Map(rowsOf(old.rows).map((r, i) => [r.id !== "" && r.id != null ? String(r.id) : "#" + i, r]));
+        rowsOf(c.rows).forEach((r, ri) => {
+          const id = r.id !== "" && r.id != null ? String(r.id) : "#" + ri, o = prior.get(id), base = flashKey(side, "pb:" + c.key, id, "");
+          if (!o) { keys.push(base + "row"); return; }
+          const a = strs(r.stats), b = strs(o.stats);
+          for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) keys.push(base + i);
+        });
+      }
+    }
+    return keys;
   }
 
   function recTableHtml(d, side, t, ui, flash) {
@@ -397,7 +455,7 @@
 
   function teamStatsHtml(d, ui) {
     const box = d.box || [];
-    const open = ui && ui.boxOpen != null ? Boolean(ui.boxOpen) : !playersReady(d);
+    const open = ui && ui.boxOpen != null ? Boolean(ui.boxOpen) : !(playersReady(d) || boxReady(d));
     const rowsHtml = box.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join("");
     const tableHtml = box.length ? `<table class="ns-box"><thead><tr><th></th><th>${esc(d.teams.away.abbr)}</th><th>${esc(d.teams.home.abbr)}</th></tr></thead><tbody>${rowsHtml}</tbody></table>` : `<div class="ns-empty">Box score not available yet.</div>`;
     return `<details class="ns-tstats" data-box${open ? " open" : ""}><summary>Team stats</summary>${tableHtml}</details>`;
@@ -410,7 +468,7 @@
     const u = ui || {}, fl = flashSet(u), ready = playersReady(d);
     const noteText = flashNote(u.flash);
     // Live games keep this line in the layout (empty when idle) so a change note never shifts the tables; a persistent live region announces it.
-    const noteHtml = phase(d) === "live" && ready ? `<p class="ns-note ns-fnote" aria-hidden="true">${esc(noteText)}</p>` : "";
+    const noteHtml = phase(d) === "live" && (ready || boxReady(d)) ? `<p class="ns-note ns-fnote" aria-hidden="true">${esc(noteText)}</p>` : "";
     let playersHtml = `<p class="ns-note">${esc(phase(d) === "final" ? "Player stats are not available for this game." : "Player stats appear once the game is under way.")}</p>`;
     if (ready) {
       const p = d.players;
@@ -419,7 +477,11 @@
       const passHtml = sectionHtml("Passing", d, u, s => teamBlockHtml(d, s, passLineHtml(d, s, p[s], u, fl)));
       playersHtml = tdStripHtml(d, p, u, fl) + playersControlsHtml(d, u) + recHtml + rushHtml + passHtml;
     }
-    return `${noteHtml}${playersHtml}${teamStatsHtml(d, u)}`;
+    const all = validBview(u.bview) === "all";
+    const switchHtml = boxReady(d) || all ? bviewHtml(u) : "";
+    if (all) playersHtml = (boxReady(d) ? playersControlsHtml(d, u, true) : "") + allStatsHtml(d, u, fl);
+    else if (boxReady(d) && !ready) playersHtml = playersControlsHtml(d, u, true) + allStatsHtml(d, u, fl);
+    return `${noteHtml}${switchHtml}${playersHtml}${teamStatsHtml(d, u)}`;
   }
 
   // Changed player stats between two payloads: cell keys to highlight plus up to three plain-text notes.
@@ -463,7 +525,10 @@
   }
   // What the next render highlights: only a changed poll on a sheet that already showed data, never the first load or a retry after an error.
   function flashFor(prevD, nextD, changed, hadError) {
-    return changed && prevD && !hadError ? playerDiff(prevD, nextD) : null;
+    if (!(changed && prevD && !hadError)) return null;
+    const out = playerDiff(prevD, nextD);
+    out.keys = out.keys.concat(boxDiff(prevD, nextD));
+    return out;
   }
   function leadersTabHtml(d) {
     const L = d.leaders || {};
@@ -505,7 +570,7 @@
   }
   function validTab(tab) { return TABS.some(t => t[0] === tab); }
 
-  // ui: { id, d, error, loading, tab, filter, drv, psort, pteam, boxOpen, flash }
+  // ui: { id, d, error, loading, tab, filter, drv, psort, pteam, bview, boxOpen, flash }
   function panelHtml(ui) {
     const d = ui.d;
     const closeHtml = `<button class="ns-x" data-close aria-label="Close game detail">×</button>`;
@@ -530,7 +595,7 @@
   }
   // pure:end
 
-  let S = null;          // { id, d, error, tab, filter, drv, psort, pteam, boxOpen, flash, seq, sig, opener, fromBoard }
+  let S = null;          // { id, d, error, tab, filter, drv, psort, pteam, bview, boxOpen, flash, seq, sig, opener, fromBoard }
   let timer = null, inflight = false, overlay = null, liveEl = null, inerted = [];
 
   function chicago(iso) {
@@ -564,6 +629,8 @@
     if (f) { S.filter = f.dataset.filter; render(); return; }
     const ps = e.target.closest("[data-psort]");
     if (ps) { S.psort = validPsort(ps.dataset.psort); render(); return; }
+    const bv = e.target.closest("[data-bview]");
+    if (bv) { S.bview = validBview(bv.dataset.bview); render(); return; }
     const pt = e.target.closest("[data-pteam]");
     if (pt) { S.pteam = validPteam(pt.dataset.pteam); render(); return; }
     if (e.target.closest("[data-retry]")) load(true);
@@ -571,7 +638,7 @@
   function onToggle(e) {
     const el = e.target;
     if (S && S.d && el.hasAttribute && el.hasAttribute("data-box")) {
-      if (el.open !== !playersReady(S.d) || S.boxOpen != null) S.boxOpen = el.open;
+      if (el.open !== !(playersReady(S.d) || boxReady(S.d)) || S.boxOpen != null) S.boxOpen = el.open;
       return;
     }
     if (!S || !S.d || !el.dataset || el.dataset.did == null) return;
@@ -616,7 +683,7 @@
     if (!S || !overlay) return;
     const p = panel(), a = document.activeElement;
     const owner = a && a.tagName === "SUMMARY" ? a.parentElement : null;
-    const keep = a && p.contains(a) ? (a.dataset.tab ? `[data-tab="${CSS.escape(a.dataset.tab)}"]` : a.dataset.filter ? `[data-filter="${CSS.escape(a.dataset.filter)}"]` : a.dataset.psort ? `[data-psort="${CSS.escape(a.dataset.psort)}"]` : a.dataset.pteam ? `[data-pteam="${CSS.escape(a.dataset.pteam)}"]` : a.hasAttribute("data-close") ? "[data-close]" : owner && owner.hasAttribute("data-box") ? "details[data-box] > summary" : owner && owner.dataset.did != null ? `details[data-did="${CSS.escape(owner.dataset.did)}"] > summary` : "") : "";
+    const keep = a && p.contains(a) ? (a.dataset.tab ? `[data-tab="${CSS.escape(a.dataset.tab)}"]` : a.dataset.filter ? `[data-filter="${CSS.escape(a.dataset.filter)}"]` : a.dataset.psort ? `[data-psort="${CSS.escape(a.dataset.psort)}"]` : a.dataset.pteam ? `[data-pteam="${CSS.escape(a.dataset.pteam)}"]` : a.dataset.bview ? `[data-bview="${CSS.escape(a.dataset.bview)}"]` : a.hasAttribute("data-close") ? "[data-close]" : owner && owner.hasAttribute("data-box") ? "details[data-box] > summary" : owner && owner.dataset.did != null ? `details[data-did="${CSS.escape(owner.dataset.did)}"] > summary` : "") : "";
     const body = p.querySelector(".ns-body"), top = body ? body.scrollTop : 0;
     const fullHtml = panelHtml(S), said = flashNote(S.flash);
     S.flash = null;
@@ -672,7 +739,7 @@
     if (S && S.id === id) { refresh(); return; }
     if (S) teardown();
     ensureOverlay();
-    S = { id, d: null, error: null, tab: null, filter: "all", drv: {}, psort: "rec", pteam: "both", boxOpen: null, flash: null, seq: 0, sig: "", fetchedAt: "", opener: document.activeElement, fromBoard: Boolean(opts && opts.fromBoard) };
+    S = { id, d: null, error: null, tab: null, filter: "all", drv: {}, psort: "rec", pteam: "both", bview: "sum", boxOpen: null, flash: null, seq: 0, sig: "", fetchedAt: "", opener: document.activeElement, fromBoard: Boolean(opts && opts.fromBoard) };
     document.body.classList.add("ns-open");
     inerted = Array.from(document.body.children).filter(el => el !== overlay && !el.inert);
     inerted.forEach(el => { el.inert = true; });

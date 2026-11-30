@@ -26,7 +26,7 @@ def _pure_source() -> str:
 
 
 def _node(expr_js: str):
-    script = f"const api = (function () {{{_pure_source()}\nreturn {{ esc, int, periodLabel, lineLabels, downText, phase, defaultTab, totals, statusText, chipStyle, helmetColors, wpValues, wpPath, wpTicks, isBigPlay, playMatches, allPlays, sideOf, trackerGeom, panelHtml, playerDiff, sortRec, validPsort, validPteam, boxTabHtml, tdStripHtml, recTableHtml, rushTableHtml, passLineHtml, playersControlsHtml, shortName, topSet, flashFor, flashNote }};\n}})();\nconsole.log(JSON.stringify({expr_js}));"
+    script = f"const api = (function () {{{_pure_source()}\nreturn {{ esc, int, periodLabel, lineLabels, downText, phase, defaultTab, totals, statusText, chipStyle, helmetColors, wpValues, wpPath, wpTicks, isBigPlay, playMatches, allPlays, sideOf, trackerGeom, panelHtml, playerDiff, sortRec, validPsort, validPteam, boxTabHtml, allStatsHtml, boxDiff, bviewHtml, catTableHtml, validBview, tdStripHtml, recTableHtml, rushTableHtml, passLineHtml, playersControlsHtml, shortName, topSet, flashFor, flashNote }};\n}})();\nconsole.log(JSON.stringify({expr_js}));"
     out = subprocess.run([NODE, "-"], input=script, capture_output=True, text=True, timeout=30)
     if out.returncode:
         raise RuntimeError(out.stderr.strip()[:600])
@@ -595,3 +595,72 @@ def test_sheet_box(check):
     css = CSS.read_text()
     check.true("css: narrow screens hide the long column; flash only without reduced motion",
                "max-width: 519px" in css and ".ns-hs { display: none; }" in css and re.search(r"prefers-reduced-motion: no-preference\) \{ \.ns-chg", css) is not None)
+
+
+def _pbox_fixture():
+    from nflcore.gamesheet import _player_box
+    raw = json.loads((ROOT / "scripts" / "fixtures" / "nfl" / "playerbox" / "final_bal_hou.json").read_text())
+    return _player_box(raw, {"33": "away", "34": "home"})
+
+
+def test_sheet_all_stats(check):
+    if not NODE or not JS.is_file():
+        return
+    import copy
+    pb = _pbox_fixture()
+    live = _game(playerBox=pb)
+    nxt = copy.deepcopy(live)
+    nxt["playerBox"]["away"][0]["rows"][0]["stats"][1] = "999"
+    nxt["playerBox"]["away"][1]["rows"].append({"id": "77", "name": "New Guy", "no": "9", "pos": "RB", "stats": ["1"] * len(nxt["playerBox"]["away"][1]["labels"])})
+    unready = _game(playerBox={"ready": False, "away": [], "home": []})
+    hostile = copy.deepcopy(live)
+    bad = '"><script>alert(1)</script><b onclick="x'
+    for side in ("away", "home"):
+        for c in hostile["playerBox"][side]:
+            c["title"] = bad
+            c["labels"] = [bad] * len(c["labels"])
+            c["long"] = [bad] * len(c["long"])
+            for r in c["rows"]:
+                r.update(name=bad, no=bad, pos=bad, stats=[bad] * len(c["labels"]))
+            c["totals"] = [bad] * len(c["labels"]) if c["totals"] else []
+    junk = _game(playerBox={"ready": True, "away": [None, 3, {"key": "x", "rows": "y", "labels": "z"}, {"key": "k", "title": "T", "labels": ["A", None], "rows": [None, {"stats": [1, None]}]}], "home": "q"})
+    expr = f"""(() => {{
+  const L = {json.dumps(live)}, N = {json.dumps(nxt)}, U = {json.dumps(unready)}, H = {json.dumps(hostile)}, J = {json.dumps(junk)};
+  const B = (d, ui) => api.boxTabHtml(d, ui || {{}});
+  const safe = f => {{ try {{ f(); return "ok"; }} catch (e) {{ return String(e && e.message); }} }};
+  const diff = api.boxDiff(L, N);
+  return {{
+    sum: B(L), all: B(L, {{ bview: "all" }}), away: B(L, {{ bview: "all", pteam: "away" }}), unready: B(U, {{ bview: "all" }}), unreadySum: B(U),
+    flash: B(N, {{ bview: "all", flash: {{ keys: diff, notes: [] }} }}), diff, nodiff: [api.boxDiff(L, L), api.boxDiff(null, L), api.boxDiff(U, L)],
+    flashfor: api.flashFor(L, N, true, null).keys.length, valid: [api.validBview("all"), api.validBview("x"), api.validBview(null)],
+    hostile: B(H, {{ bview: "all" }}), junk: [safe(() => B(J, {{ bview: "all" }})), safe(() => B(J)), safe(() => api.boxDiff(J, J))],
+    panel: api.panelHtml({{ id: "1", d: L, tab: "box", bview: "all", pteam: "both" }}),
+  }};
+}})()"""
+    r = _node(expr)
+    s = r["sum"]
+    check.true("switch shown with playerBox", 'data-bview="all"' in s and 'data-bview="sum"' in s)
+    check.true("summary view keeps the summary tables", "Receiving" in s and 'class="ns-pt ns-at"' not in s)
+    check.true("summary button pressed by default", 'data-bview="sum" aria-pressed="true"' in s)
+    a = r["all"]
+    check.true("all stats button pressed", 'data-bview="all" aria-pressed="true"' in a)
+    check.true("all stats tables", a.count('class="ns-pt ns-at"') >= 2 * 5, str(a.count('class="ns-pt ns-at"')))
+    check.true("sticky player column header", '<th scope="col" class="ns-pn">Player</th>' in a)
+    check.true("headers carry long titles", 'title="Completions/Attempts"' in a)
+    check.true("a totals row per table", a.count('class="ns-ptot"') >= 10)
+    check.true("categories in contract order", [a.index(f'<h3 class="ns-ph">{t}</h3>') for t in ("Passing", "Rushing", "Receiving", "Defense", "Punting")] == sorted(a.index(f'<h3 class="ns-ph">{t}</h3>') for t in ("Passing", "Rushing", "Receiving", "Defense", "Punting")))
+    check.true("player names and values", "J. Brissett" in a and "13/27" in a and "251" in a)
+    check.true("team filter reused", 'data-pteam="away"' in a and "data-psort" not in a.split('class="ns-pctl"', 2)[-1].split("Passing")[0])
+    check.true("one team only", r["away"].count('class="ns-pgrid one"') >= 5 and "<h3" in r["away"])
+    check.true("team stats still below", "Team stats" in a)
+    check.true("unready all stats note", "Player stats are not available yet." in r["unready"] and "ns-at" not in r["unready"])
+    check.true("unready with no data shows no switch", "data-bview" not in r["unreadySum"])
+    check.true("changed cell flagged", r["flash"].count("ns-chg") >= 2, str(r["diff"]))
+    check("diff keys", sorted(k.rsplit(":", 1)[-1] for k in r["diff"] if ":passing:" in k), ["1"])
+    check.true("new player row flagged", any(k.endswith(":row") and ":77:" in k for k in r["diff"]), str(r["diff"]))
+    check("no diff for same, null or unready", r["nodiff"], [[], [], []])
+    check.true("poll flash includes all stats keys", r["flashfor"] >= 2)
+    check("validBview", r["valid"], ["all", "sum", "sum"])
+    check.true("hostile strings escaped", "<script" not in r["hostile"] and "onclick=\"x" not in r["hostile"] and "&lt;script&gt;" in r["hostile"])
+    check("junk payloads do not throw", r["junk"], ["ok", "ok", "ok"])
+    check.true("panel renders all stats", 'class="ns-pt ns-at"' in r["panel"])

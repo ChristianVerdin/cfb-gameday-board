@@ -21,6 +21,7 @@ BOX = (
 LEADERS = ("passingYards", "rushingYards", "receivingYards", "sacks", "totalTackles")
 
 _WS = re.compile(r"\s+")
+_CTRL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 _URL = re.compile(r"https?://\S+|\S*\.pvt\S*|\$ref\S*")
 
 
@@ -31,7 +32,7 @@ def period_label(n) -> str:
 
 
 def clean_text(s, limit: int = TEXT_MAX) -> str:
-    s = _WS.sub(" ", _URL.sub("", s or "")).strip()
+    s = _WS.sub(" ", _CTRL.sub("", _URL.sub("", s or ""))).strip()
     return s if len(s) <= limit else s[: limit - 1].rstrip() + "…"
 
 
@@ -372,6 +373,83 @@ def _players(summary: dict, ids: dict[str, str]) -> dict:
     return {"ready": ready, "away": sides["away"], "home": sides["home"]}
 
 
+PBOX_KEYS = (("passing", "Passing"), ("rushing", "Rushing"), ("receiving", "Receiving"), ("fumbles", "Fumbles"),
+             ("defensive", "Defense"), ("interceptions", "Interceptions"), ("kickReturns", "Kick Returns"),
+             ("puntReturns", "Punt Returns"), ("kicking", "Kicking"), ("punting", "Punting"))
+PBOX_LABELS, PBOX_ROWS, PBOX_CELL, PBOX_LONG, PBOX_LABEL_LEN = 14, 40, 12, 48, 10
+_CAMEL = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
+
+
+def _cells(v, n: int, cap: int) -> list[str]:
+    v = v if isinstance(v, list) else []
+    return [clean_text(str(v[i]), cap) if i < len(v) and v[i] is not None else "" for i in range(n)]
+
+
+def _pbox_title(key: str, cat: dict, team: dict) -> str:
+    known = dict(PBOX_KEYS).get(key)
+    if known:
+        return known
+    text = str(cat.get("text") or "")
+    for n in sorted((str(team.get(k) or "") for k in ("displayName", "shortDisplayName", "location", "name")), key=len, reverse=True):
+        if n and text.startswith(n):
+            text = text[len(n):]
+            break
+    text = clean_text(text.strip(), 30)
+    return text or clean_text(_CAMEL.sub(" ", key).strip().title(), 30)
+
+
+def _pbox_cat(cat: dict, team: dict) -> dict | None:
+    key = clean_text(str(cat.get("name") or ""), 30)
+    labels_raw = cat.get("labels") if isinstance(cat.get("labels"), list) else []
+    n = min(len(labels_raw), PBOX_LABELS)
+    aths = cat.get("athletes") if isinstance(cat.get("athletes"), list) else []
+    rows = []
+    for a in aths:
+        if not isinstance(a, dict) or len(rows) >= PBOX_ROWS:
+            continue
+        ath = a.get("athlete") if isinstance(a.get("athlete"), dict) else {}
+        pos = ath.get("position") if isinstance(ath.get("position"), dict) else {}
+        rows.append({"id": clean_text(str(ath.get("id") or ""), 16), "name": clean_text(str(ath.get("displayName") or ""), 40),
+                     "no": clean_text(str(ath.get("jersey") or ""), 3), "pos": clean_text(str(pos.get("abbreviation") or ""), 4),
+                     "stats": _cells(a.get("stats"), n, PBOX_CELL)})
+    if not key or not rows:
+        return None
+    tot = cat.get("totals")
+    return {"key": key, "title": _pbox_title(key, cat, team), "labels": _cells(labels_raw, n, PBOX_LABEL_LEN),
+            "long": _cells(cat.get("descriptions"), n, PBOX_LONG), "rows": rows,
+            "totals": _cells(tot, n, PBOX_CELL) if isinstance(tot, list) and tot else []}
+
+
+def _pbox_side(t: dict) -> list[dict]:
+    team = t.get("team") if isinstance(t.get("team"), dict) else {}
+    cats = []
+    for c in t.get("statistics") if isinstance(t.get("statistics"), list) else []:
+        try:
+            out = _pbox_cat(c, team) if isinstance(c, dict) else None
+        except Exception:
+            out = None
+        if out:
+            cats.append(out)
+    rank = {k: i for i, (k, _) in enumerate(PBOX_KEYS)}
+    return sorted(cats, key=lambda c: rank.get(c["key"], len(rank)))  # stable: unknown keys keep ESPN order
+
+
+def _player_box(summary: dict, ids: dict[str, str]) -> dict:
+    sides = {"away": [], "home": []}
+    try:
+        bp = (summary.get("boxscore") or {}).get("players")
+        for t in bp if isinstance(bp, list) else []:
+            try:
+                side = ids.get(str(((t or {}).get("team") or {}).get("id")))
+                if side:
+                    sides[side] = _pbox_side(t)
+            except Exception:
+                continue
+    except Exception:
+        pass
+    return {"ready": bool(sides["away"] or sides["home"]), "away": sides["away"], "home": sides["home"]}
+
+
 def norm_summary(summary: dict, event: dict | None = None, fetched_at: str | None = None) -> dict:
     warnings: list[str] = []
     comp = _competition(summary)
@@ -525,5 +603,5 @@ def norm_summary(summary: dict, event: dict | None = None, fetched_at: str | Non
         "teams": teams, "linescores": lines, "ot_periods": max(0, n_ls - 4), "result": result,
         "scoring": scoring_out, "drives": drives_out, "current_drive_id": cur_id, "tracker": tracker,
         "winprob": _winprob(summary, play_info, keep), "box": _box(summary, ids), "leaders": _leaders(summary, ids),
-        "players": _players(summary, ids), "warnings": warnings,
+        "players": _players(summary, ids), "playerBox": _player_box(summary, ids), "warnings": warnings,
     }

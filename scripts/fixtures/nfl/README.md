@@ -56,3 +56,7 @@ Regenerate with `make_fixture.py build --captures DIR` (see its docstring).
 - Delayed, postponed, suspended or canceled games; flex time moved from a placeholder to a real kickoff
 - A live game without `situation`, a pregame summary, a live neutral-site game
 - SNF and MNF captures (add to the manifest, build with `--only`)
+
+## Player box
+
+`playerbox/final_bal_hou.json` is a trimmed ESPN summary (401873085, 2026-11-29, HOU 26 BAL 23 in overtime): only `boxscore.players` (names, jersey numbers, stat strings, totals) plus the competitor ids, with no links, headshots, uids or market data. It feeds the `playerBox` builder and client checks and sits in a subfolder so the manifest inventory ignores it.
