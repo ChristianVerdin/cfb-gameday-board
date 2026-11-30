@@ -11,15 +11,15 @@ Dark, mobile-first, ESPN-style cards. No build step, no framework, no accounts.
 
 How it works and why it is built this way, in a five-minute read: [case study](docs/CASE_STUDY.md).
 
-_Last updated 2026-11-27 19:15 CT. The live board holds Rivalry Week (69 games, Tue 11/24 to Sat 11/28), from the snapshot generated 2026-11-27 14:30 CT. The pro football board has been live at /nfl since 2026-11-15. iOS 1.1.0 has been live since 2026-10-22 08:00 CT; 1.1.1 (privacy manifests, and site pages other than the board open in Safari) was submitted for App Review on 2026-11-27._
+_Last updated 2026-11-29 19:45 CT. The live board holds Rivalry Week (69 games, Tue 11/24 to Sat 11/28), from the snapshot generated 2026-11-28 14:41 CT. The pro football board has been live at /nfl since 2026-11-15. iOS 1.1.1 (privacy manifests, and site pages other than the board open in Safari) has been live since 2026-11-29 12:21 CT._
 
 - **Web:** https://cfbgameday.app. Deploys from `main` on every push. The
   snapshot rebuilds itself seven times a week via GitHub Actions (two on Tuesday, Wed,
   Thu, Fri and two on Saturday), each well ahead of kickoff, and heals itself if a run
   drops kickoff forecasts.
 - **iPhone, iPad and Mac:** SwiftUI shell around the same board, in `ios/`. On the App Store
-  since 2026-09-10, currently 1.1 (Today's Games widget and universal links, since
-  2026-10-22); Rivalry Games quick action and `cfbgameday://` links since 1.0.5 (2026-10-20),
+  since 2026-09-10, currently 1.1.1 (Today's Games widget and universal links since
+  1.1, 2026-10-22); Rivalry Games quick action and `cfbgameday://` links since 1.0.5 (2026-10-20),
   iPad and a resizable Mac window since 1.0.3 (2026-10-10):
   https://apps.apple.com/app/id6809035228
 
