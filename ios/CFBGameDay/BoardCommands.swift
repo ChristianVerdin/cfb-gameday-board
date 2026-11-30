@@ -6,6 +6,10 @@ struct BoardActions {
     let select: (BoardTab) -> Void
     let reload: () -> Void
     let find: () -> Void
+    let zoomIn: () -> Void
+    let zoomOut: () -> Void
+    let zoomReset: () -> Void
+    let zoom: Double
 }
 
 extension FocusedValues {
@@ -15,6 +19,8 @@ extension FocusedValues {
 /// Board menu: the Mac menu bar, the iPadOS menu bar, and the Command-key shortcut list.
 struct BoardCommands: Commands {
     @FocusedValue(\.boardActions) private var actions
+
+    private var zoom: Double { actions?.zoom ?? PageZoom.actual }
 
     var body: some Commands {
         CommandMenu("Board") {
@@ -27,6 +33,22 @@ struct BoardCommands: Commands {
                 .keyboardShortcut("f")
             Button("Reload Board") { actions?.reload() }
                 .keyboardShortcut("r")
+        }
+        CommandGroup(after: .toolbar) {
+            Button("Zoom In") { actions?.zoomIn() }
+                .keyboardShortcut("=")
+                .disabled(zoom >= PageZoom.maximum)
+            // Command-Plus on keyboards that send "+" instead of "=" with Shift.
+            Button("Zoom In") { actions?.zoomIn() }
+                .keyboardShortcut("+")
+                .disabled(zoom >= PageZoom.maximum)
+                .hidden()
+            Button("Zoom Out") { actions?.zoomOut() }
+                .keyboardShortcut("-")
+                .disabled(zoom <= PageZoom.minimum)
+            Button("Actual Size") { actions?.zoomReset() }
+                .keyboardShortcut("0")
+                .disabled(zoom == PageZoom.actual)
         }
     }
 }

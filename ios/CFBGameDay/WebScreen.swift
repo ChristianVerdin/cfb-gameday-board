@@ -58,6 +58,11 @@ final class HostView: UIView {
         adoptIfVisible()
     }
 
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        container?.windowResized()
+    }
+
     func adoptIfVisible() {
         guard window != nil, let web = container?.webView, web.superview !== self else { return }
         web.removeFromSuperview()
