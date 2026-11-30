@@ -4,9 +4,10 @@ from __future__ import annotations
 import copy
 import gzip
 import json
+from pathlib import Path
 
 from nflcore import sanitize
-from nflcore.gamesheet import ADMIN, BOX, _num, _players, clean_text, norm_summary, period_label
+from nflcore.gamesheet import ADMIN, BOX, _num, _pbox_cat, _player_box, _players, clean_text, norm_summary, period_label
 
 OT = "summary_ot_final_2025w2_nyg_dal.json"
 TIE = "summary_tie_final_2025w4_gb_dal.json"
@@ -20,7 +21,7 @@ TRIGGERS = ("live_trigger_401873054_fg_good.json", "live_trigger_401873054_timeo
             "live_trigger_401873057_fg_good.json", "live_trigger_401873060_timeout.json")
 KEYS = {"ok", "v", "id", "fetched_at", "state", "status", "period", "periodLabel", "clock", "last_play_wallclock",
         "teams", "linescores", "ot_periods", "result", "scoring", "drives", "current_drive_id", "tracker", "winprob",
-        "box", "leaders", "players", "warnings"}
+        "box", "leaders", "players", "playerBox", "warnings"}
 
 
 def plays(out):
@@ -33,6 +34,7 @@ def raw_plays(s):
 
 
 def size(out):
+    out = {k: v for k, v in out.items() if k != "playerBox"}  # playerBox has its own budget below
     raw = json.dumps(out, separators=(",", ":")).encode()
     return len(raw), len(gzip.compress(raw))
 
@@ -535,6 +537,10 @@ def test_payload_budgets(check):
     for name in (OT, TIE, SB, HC, EARLY, LATE, *TRIGGERS):
         pl = len(json.dumps(norm_summary(check.fixture(name))["players"], separators=(",", ":")))
         check.true(f"{name} players under 4500 bytes", pl < 4_500, pl)
+    for name in (OT, TIE, SB, HC, EARLY, LATE):
+        raw = json.dumps(norm_summary(check.fixture(name))["playerBox"], separators=(",", ":")).encode()
+        check.true(f"{name} playerBox raw under 24 KB", len(raw) < 24_000, len(raw))
+        check.true(f"{name} playerBox gzip under 6 KB", len(gzip.compress(raw)) < 6_000, len(gzip.compress(raw)))
     raw, gz = size(norm_summary(check.fixture(PRO)))
     check.true("pro bowl tiny", raw < 2_000, raw)
 
@@ -730,3 +736,106 @@ def test_playoff_ot_clock(check):
     pts = norm_summary(s)["winprob"]["points"]
     check.true("playoff OT points sorted", [p["t"] for p in pts] == sorted(p["t"] for p in pts))
     check.true("playoff OT points stay inside 15:00 OT", max(p["t"] for p in pts) <= 4500)
+
+
+# ---- playerBox ----
+
+PBOX_FIXTURE = Path(__file__).resolve().parents[2] / "fixtures" / "nfl" / "playerbox" / "final_bal_hou.json"
+PBOX_ORDER = ["passing", "rushing", "receiving", "fumbles", "defensive", "interceptions", "kickReturns", "puntReturns", "kicking", "punting"]
+EMPTY_PBOX = {"ready": False, "away": [], "home": []}
+
+
+def _pbox_cat_ok(check, tag, c):
+    check(f"{tag} keys", set(c), {"key", "title", "labels", "long", "rows", "totals"})
+    n = len(c["labels"])
+    check.true(f"{tag} label caps", 0 < n <= 14 and all(0 < len(x) <= 10 for x in c["labels"]))
+    check(f"{tag} long length", len(c["long"]), n)
+    check.true(f"{tag} long cap", all(len(x) <= 48 for x in c["long"]))
+    check.true(f"{tag} rows", 0 < len(c["rows"]) <= 40)
+    check.true(f"{tag} totals", c["totals"] == [] or len(c["totals"]) == n)
+    for r in c["rows"]:
+        check(f"{tag} row keys", set(r), {"id", "name", "no", "pos", "stats"})
+        check(f"{tag} stats length", len(r["stats"]), n)
+        check.true(f"{tag} cell strings", all(isinstance(x, str) and len(x) <= 12 for x in r["stats"] + c["totals"]))
+
+
+def test_player_box_real(check):
+    s = json.loads(PBOX_FIXTURE.read_text())
+    ids = {"33": "away", "34": "home"}
+    pb = _player_box(s, ids)
+    check("keys", set(pb), {"ready", "away", "home"})
+    check("ready", pb["ready"], True)
+    for side in ("away", "home"):
+        keys = [c["key"] for c in pb[side]]
+        check(f"{side} known order", keys, [k for k in PBOX_ORDER if k in keys])
+        check.true(f"{side} has the main categories", {"passing", "rushing", "receiving", "defensive"} <= set(keys))
+        check(f"{side} empty category omitted", "interceptions" in keys, any(
+            c["name"] == "interceptions" and c["athletes"]
+            for t in s["boxscore"]["players"] if ids[t["team"]["id"]] == side for c in t["statistics"]))
+        for c in pb[side]:
+            _pbox_cat_ok(check, f"{side} {c['key']}", c)
+    p = next(c for c in pb["away"] if c["key"] == "passing")
+    check("title", p["title"], "Passing")
+    check("labels", p["labels"][:3], ["C/ATT", "YDS", "AVG"])
+    check("long", p["long"][0], "Completions/Attempts")
+    check("first row", [p["rows"][0]["name"], p["rows"][0]["no"], p["rows"][0]["stats"][:2]], ["Jacoby Brissett", "11", ["13/27", "251"]])
+    check("totals as ESPN gives them", p["totals"][:2], ["13/27", "251"])
+    check("display strings kept verbatim", "--" in p["totals"] or p["totals"][6] != "", True)
+    for name in ALL_FIXTURES:
+        out = norm_summary(check.fixture(name))
+        check(f"{name} playerBox key", set(out["playerBox"]), {"ready", "away", "home"})
+        for side in ("away", "home"):
+            for c in out["playerBox"][side]:
+                _pbox_cat_ok(check, f"{name} {side} {c['key']}", c)
+        check(f"{name} ready flag", out["playerBox"]["ready"], bool(out["playerBox"]["away"] or out["playerBox"]["home"]))
+    for name in (PRO,):
+        check("probowl shells", norm_summary(check.fixture(name))["playerBox"], EMPTY_PBOX)
+    check("pregame", norm_summary(no_players(pre_game(check.fixture(LATE))))["playerBox"], EMPTY_PBOX)
+    check("empty summary", norm_summary({})["playerBox"], EMPTY_PBOX)
+    check("no url or link text", [w for w in ("http", "$ref", ".pvt", "headshot") if w in json.dumps(pb).lower()], [])
+
+
+def test_player_box_synthetic(check):
+    ids = {"1": "away", "2": "home"}
+
+    def cat(name, text, labels, athletes, **kw):
+        return {"name": name, "text": text, "labels": labels, "descriptions": kw.get("desc"), "totals": kw.get("totals"),
+                "athletes": athletes}
+
+    def ath(i, nm, stats, **kw):
+        return {"athlete": {"id": i, "displayName": nm, "jersey": kw.get("no", "7"), **({"position": {"abbreviation": kw["pos"]}} if "pos" in kw else {})}, "stats": stats}
+
+    many = [ath(str(i), f"Player {i}", ["1"]) for i in range(60)]
+    team1 = {"team": {"id": "1", "displayName": "Away Team", "location": "Away", "name": "Team"}, "statistics": [
+        cat("punting", "Away Punting", ["NO"], [ath("9", "P", ["3"])]),
+        cat("oddThing", "Away Special Teams", ["A"] + ["L%d" % i for i in range(20)], [ath("5", "Zed\x07 Long", ["x" * 30, None, 4] + ["z"] * 30, pos="WR")],
+            desc=["d" * 90, "Short"], totals=["t" * 20]),
+        cat("rushing", "Away Rushing", ["CAR", "YDS"], many, desc=["Carries"], totals=[]),
+        cat("receiving", "Away Receiving", ["REC"], []),
+        cat("passing", "Away Passing", ["C/ATT"], "garbage"),
+        cat("fooBarBaz", "Weird", ["X"], [ath("6", "Q", ["1"])]),
+        "junk", None, {"name": "", "labels": ["A"], "athletes": [ath("1", "N", ["1"])]},
+    ]}
+    pb = _player_box({"boxscore": {"players": [team1, {"team": {"id": "9"}, "statistics": []}, "x"]}}, ids)
+    check("ready", pb["ready"], True)
+    check("home empty", pb["home"], [])
+    check("order: known first, others in ESPN order", [c["key"] for c in pb["away"]], ["rushing", "punting", "oddThing", "fooBarBaz"])
+    rush = pb["away"][0]
+    check("rows capped", len(rush["rows"]), 40)
+    check("stats padded to labels", rush["rows"][0]["stats"], ["1", ""])
+    check("long padded with empty", rush["long"], ["Carries", ""])
+    check("empty totals", rush["totals"], [])
+    odd = pb["away"][2]
+    check("unknown title strips team name", odd["title"], "Special Teams")
+    check("unknown title from key", pb["away"][3]["title"], "Weird")
+    check("labels capped at 14 and 10 chars", len(odd["labels"]), 14)
+    check("long text capped", len(odd["long"][0]), 48)
+    check("long missing", odd["long"][2], "")
+    row = odd["rows"][0]
+    check("control chars cleaned", row["name"], "Zed Long")
+    check("cells capped", [len(row["stats"]), len(row["stats"][0]), row["stats"][1], row["stats"][2], row["pos"]], [14, 12, "", "4", "WR"])
+    check("totals capped and padded", odd["totals"][0], "t" * 11 + "…")
+    check("fooBar title", _pbox_cat({"name": "fooBarBaz", "text": "", "labels": ["X"], "athletes": [ath("6", "Q", ["1"])]}, {})["title"], "Foo Bar Baz")
+    check("ready false when every category is empty", _player_box({"boxscore": {"players": [{"team": {"id": "1"}, "statistics": [cat("passing", "p", ["A"], [])]}]}}, ids), EMPTY_PBOX)
+    for bad in (None, {"boxscore": None}, {"boxscore": {"players": "x"}}, {"boxscore": {"players": [None, 3, {"team": 4}]}}):
+        check(f"malformed {bad!r}", _player_box(bad if isinstance(bad, dict) else {}, ids), EMPTY_PBOX)

@@ -540,6 +540,17 @@ S: { rec[] (cap 10): {id,name,no,rec,tgt,yds,td,lng},   recMore (qualifying rows
 - **`tdn` reconciles** with the count of `scoringPlays` of type touchdown on every captured final; live it may trail by one.
 - **No athlete links, headshots, uids or position:** ids, names (40 characters) and jersey numbers only.
 
+A second additive key, `playerBox`, carries every player stat for the Box tab's "All stats" view (built by `_player_box()` from the same `boxscore.players`):
+
+```
+playerBox: { ready, away: [C], home: [C] }
+C: { key, title, labels[<=14], long[], rows[<=40]: {id,name,no,pos,stats[]}, totals[] }
+```
+
+- **Categories** keep ESPN's `name` as `key` in a fixed order (passing, rushing, receiving, fumbles, defensive, interceptions, kickReturns, puntReturns, kicking, punting); any other category follows in ESPN order. Empty categories are omitted.
+- **Values are ESPN display strings,** never parsed or recomputed. `stats` and `totals` have exactly `len(labels)` entries (cells <=12 characters, `""` when missing); `long` holds ESPN's descriptions (<=48 characters) for header tooltips.
+- **`ready`** is true when either side has a category; malformed or missing input gives `{ready:false, away:[], home:[]}`, never an exception. Old clients ignore the key. Budget: under 24 KB raw, 6 KB gzipped.
+
 ESPN details that shape the code:
 - **The current drive appears twice** (`drives.previous[-1]` and `drives.current`). Plays are deduplicated by id.
 - **Stoppages report `down` as -1.**

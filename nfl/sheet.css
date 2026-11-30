@@ -159,6 +159,18 @@ body.ns-open { overflow: hidden; }
 .ns-tstats summary::-webkit-details-marker { display: none; }
 .ns-tstats summary::after { content: "+"; color: var(--dim, #6e7c94); font-size: 16px; letter-spacing: 0; }
 .ns-tstats[open] summary::after { content: "\2212"; }
+.ns-bview { padding-top: 6px; }
+.ns-pw { scrollbar-width: thin; scrollbar-color: var(--line, #2a3a5a) transparent; }
+.ns-at { table-layout: auto; width: max-content; min-width: 100%; }
+.ns-at th, .ns-at td { padding-right: 2px; }
+.ns-at .ns-n { width: auto; min-width: 38px; padding-left: 10px; }
+.ns-legend { margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 11px; line-height: 1.5; color: var(--dim, #6e7c94); }
+.ns-legend b { color: var(--muted, #9aa8bf); font-weight: 800; margin-right: 3px; }
+.ns-at .ns-pn { position: sticky; left: 0; z-index: 1; min-width: 118px; max-width: 150px; background: var(--bg2, #111a2c); box-shadow: 1px 0 0 var(--line, #2a3a5a); }
+.ns-at .ns-pn > span { display: inline-block; max-width: 96px; vertical-align: bottom; overflow: hidden; text-overflow: ellipsis; }
+.ns-at .ns-pos { margin-left: 6px; }
+.ns-at td { color: var(--text, #f4f7fb); }
+.ns-at .ns-ptot td { color: var(--muted, #9aa8bf); }
 @media (max-width: 519px) { .ns-hs { display: none; } }
 @media (max-width: 420px) { .ns-play { grid-template-columns: 66px 1fr; } .ns-leads { gap: 8px; } .ns-pgrid { gap: 8px; } .ns-pctl { gap: 2px 12px; } .ns-pgrp .ns-fbtn { padding: 7px 10px; min-width: 48px; } }
 @media (prefers-reduced-motion: no-preference) { .ns-chg { animation: ns-flash 2.4s ease-out; } @keyframes ns-flash { from { background-color: rgba(232,195,106,.38); } to { background-color: transparent; } } }
