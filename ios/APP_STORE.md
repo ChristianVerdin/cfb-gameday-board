@@ -25,6 +25,7 @@ Nothing in the listing promises wagering, picks, or "locks". Keep it that way th
 | 1.0.5 (8) | 10-20, with six in-app events | 10-20 | Rivalry Games quick action, `cfbgameday://` deep links |
 | 1.1.0 (9) | 10-21 | 10-22 | Today's Games widget, universal links, sixth screenshot |
 | 1.1.1 (10) | 11-27 | pending review | Privacy manifests for the app and widget; site pages other than the board open in Safari |
+| 1.1.2 | not submitted | | Page zoom (View menu, Command-=/Minus/0, pinch, 50-300%, saved). Mac trackpad pinch and the shifted Command-Plus chord are untested (axe cannot send them): verify on a Mac before listing it. Add tabs, side-by-side games and full player stats to What's New only once the web board has them live |
 
 All dates 2026, Central. From 1.0.1 every version has used release type `AFTER_APPROVAL`, so approval
 is the release; Apple's lookup API and store page can lag ASC's `READY_FOR_SALE` by up to a day.

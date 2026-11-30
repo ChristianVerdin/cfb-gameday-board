@@ -6,6 +6,11 @@ struct BoardActions {
     let select: (BoardTab) -> Void
     let reload: () -> Void
     let find: () -> Void
+    let zoomIn: () -> Void
+    let zoomOut: () -> Void
+    let zoomReset: () -> Void
+    let zoom: Double
+    let zoomEnabled: Bool
 }
 
 extension FocusedValues {
@@ -15,6 +20,9 @@ extension FocusedValues {
 /// Board menu: the Mac menu bar, the iPadOS menu bar, and the Command-key shortcut list.
 struct BoardCommands: Commands {
     @FocusedValue(\.boardActions) private var actions
+
+    private var zoom: Double { actions?.zoom ?? PageZoom.actual }
+    private var zoomEnabled: Bool { actions?.zoomEnabled ?? true }
 
     var body: some Commands {
         CommandMenu("Board") {
@@ -27,6 +35,27 @@ struct BoardCommands: Commands {
                 .keyboardShortcut("f")
             Button("Reload Board") { actions?.reload() }
                 .keyboardShortcut("r")
+        }
+        CommandGroup(after: .toolbar) {
+            Button("Zoom In") { actions?.zoomIn() }
+                .keyboardShortcut("=")
+                .disabled(!zoomEnabled || zoom >= PageZoom.maximum)
+            // Command-Plus: a keyboard may send "+" with or without Shift held. The simulator's key
+            // injection cannot produce a shifted "+", so these two are untested; Command-= is verified.
+            Button("Zoom In") { actions?.zoomIn() }
+                .keyboardShortcut("+")
+                .disabled(!zoomEnabled || zoom >= PageZoom.maximum)
+                .hidden()
+            Button("Zoom In") { actions?.zoomIn() }
+                .keyboardShortcut("+", modifiers: [.command, .shift])
+                .disabled(!zoomEnabled || zoom >= PageZoom.maximum)
+                .hidden()
+            Button("Zoom Out") { actions?.zoomOut() }
+                .keyboardShortcut("-")
+                .disabled(!zoomEnabled || zoom <= PageZoom.minimum)
+            Button("Actual Size") { actions?.zoomReset() }
+                .keyboardShortcut("0")
+                .disabled(!zoomEnabled || zoom == PageZoom.actual)
         }
     }
 }

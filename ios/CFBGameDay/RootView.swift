@@ -31,7 +31,12 @@ struct RootView: View {
             find: {
                 if tab.fragment == nil { tab = .board }
                 container.focusSearch()
-            }
+            },
+            zoomIn: { container.zoomIn() },
+            zoomOut: { container.zoomOut() },
+            zoomReset: { container.zoomReset() },
+            zoom: container.zoom,
+            zoomEnabled: tab.fragment != nil
         ))
         .onAppear { WindowSizing.apply() }
         .onChange(of: tab) { old, new in

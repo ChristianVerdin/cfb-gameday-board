@@ -7,19 +7,22 @@ import WebKit
 final class WebContainer: NSObject, ObservableObject {
     @Published var isLoading = false
     @Published var failure: String?
+    @Published private(set) var zoom = PageZoom.load()
 
     let webView: WKWebView
     private let refresh = UIRefreshControl()
     private var backgroundedAt: Date?
     private var observers: [NSObjectProtocol] = []
+    private var pinchStart = PageZoom.actual
+    private var lastApplied = PageZoom.actual
+    private var lastWidth: CGFloat = 0
 
     override init() {
         let config = WKWebViewConfiguration()
         config.defaultWebpagePreferences.allowsContentJavaScript = true
         config.allowsInlineMediaPlayback = true
         // Lets app.js hide the Safari "Add to Home Screen" hint and know it is inside the app.
-        let script = WKUserScript(source: "window.cfbNative = true;", injectionTime: .atDocumentStart, forMainFrameOnly: true)
-        config.userContentController.addUserScript(script)
+        config.userContentController.addUserScript(WebContainer.startScript(level: PageZoom.load(), width: 0))
 
         webView = WKWebView(frame: .zero, configuration: config)
         super.init()
@@ -33,6 +36,15 @@ final class WebContainer: NSObject, ObservableObject {
         webView.isOpaque = false
         webView.scrollView.backgroundColor = webView.backgroundColor
 
+        // The web view's own pinch changes the viewport scale, not the layout, and does nothing under
+        // Designed for iPad on a Mac. Replace it with a pinch that drives the page zoom like a browser.
+        webView.scrollView.pinchGestureRecognizer?.isEnabled = false
+        let pinch = UIPinchGestureRecognizer(target: self, action: #selector(pinched(_:)))
+        pinch.delegate = self
+        pinch.cancelsTouchesInView = false
+        webView.addGestureRecognizer(pinch)
+        applyZoom(zoom)
+
         refresh.tintColor = .systemYellow
         refresh.addTarget(self, action: #selector(pulled), for: .valueChanged)
         webView.scrollView.refreshControl = refresh
@@ -41,6 +53,13 @@ final class WebContainer: NSObject, ObservableObject {
         // dismissed alert, a Control Centre pull and app-switcher previews, which would
         // reload the board mid-scroll during a phone call.
         let center = NotificationCenter.default
+        observers.append(center.addObserver(forName: PageZoom.changed, object: nil, queue: .main) { [weak self] note in
+            MainActor.assumeIsolated {
+                guard let self, let level = note.object as? Double, level != self.zoom else { return }
+                self.zoom = level
+                self.applyZoom(level)
+            }
+        })
         observers.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification,
                                            object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.backgroundedAt = Date() }
@@ -49,6 +68,30 @@ final class WebContainer: NSObject, ObservableObject {
                                            object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.refreshIfStale() }
         })
+    }
+
+    /// Runs before the page parses: marks the app and applies the saved zoom as the viewport meta appears,
+    /// so loads and reloads never flash at 100%. Width 0 (not laid out yet) leaves the meta alone.
+    private static func startScript(level: Double, width: CGFloat) -> WKUserScript {
+        let layout = width > 0 ? Int((width / level).rounded()) : 0
+        let source = """
+        window.cfbNative = true;
+        (function () {
+          var w = \(layout), s = \(level);
+          if (!w || s === 1) return;
+          function fix() {
+            var m = document.querySelector('meta[name=viewport]');
+            if (!m) return false;
+            m.content = 'width=' + w + ', initial-scale=' + s + ', minimum-scale=' + s + ', maximum-scale=' + s + ', viewport-fit=cover';
+            return true;
+          }
+          if (fix()) return;
+          var o = new MutationObserver(function () { if (fix()) o.disconnect(); });
+          o.observe(document, { childList: true, subtree: true });
+          document.addEventListener('DOMContentLoaded', function () { fix(); o.disconnect(); });
+        })();
+        """
+        return WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true)
     }
 
     /// Reload only when the page is actually holding a stale slate.
@@ -125,6 +168,53 @@ final class WebContainer: NSObject, ObservableObject {
                                    completionHandler: nil)
     }
 
+    /// Sets the level on this window and tells the others; clamped to 50...300 percent and saved.
+    func setZoom(_ level: Double) {
+        let level = PageZoom.clamp(level)
+        PageZoom.save(level)
+        if level != zoom { zoom = level }
+        applyZoom(level)
+        NotificationCenter.default.post(name: PageZoom.changed, object: level)
+    }
+
+    /// Zooms the page like a browser: the viewport meta gets a narrower layout width and a matching scale,
+    /// so the page reflows into the window and everything, text included, is magnified. (WKWebView.pageZoom and
+    /// CSS zoom both scaled the boxes but left the text at its original size here.)
+    func applyZoom(_ level: Double) {
+        lastApplied = level
+        let controller = webView.configuration.userContentController
+        controller.removeAllUserScripts()
+        controller.addUserScript(WebContainer.startScript(level: level, width: webView.bounds.width))
+        let width = Int((max(webView.bounds.width, 1) / level).rounded())
+        let js = "(function(){var m=document.querySelector('meta[name=viewport]');if(!m){m=document.createElement('meta');m.name='viewport';document.head.appendChild(m);}m.content='width=\(width), initial-scale=\(level), minimum-scale=\(level), maximum-scale=\(level), viewport-fit=cover';})()"
+        webView.evaluateJavaScript(js, completionHandler: nil)
+    }
+
+    /// The window changed size: keep the layout width matched to it.
+    func windowResized() {
+        if webView.bounds.width != lastWidth { lastWidth = webView.bounds.width; applyZoom(lastApplied) }
+    }
+
+    func zoomIn() { setZoom(PageZoom.stepUp(from: zoom)) }
+    func zoomOut() { setZoom(PageZoom.stepDown(from: zoom)) }
+    func zoomReset() { setZoom(PageZoom.actual) }
+
+    @objc private func pinched(_ g: UIPinchGestureRecognizer) {
+        switch g.state {
+        case .began:
+            pinchStart = zoom
+        case .changed:
+            // Continuous while the fingers move; only the web view follows until release.
+            applyZoom(PageZoom.clamp(pinchStart * g.scale))
+        case .ended:
+            setZoom(PageZoom.snap(pinchStart * g.scale))
+        case .cancelled, .failed:
+            applyZoom(zoom)
+        default:
+            break
+        }
+    }
+
     func reload() {
         failure = nil
         if webView.url == nil { load(fragment: "all") } else { webView.reload() }
@@ -172,6 +262,7 @@ extension WebContainer: WKNavigationDelegate {
         isLoading = false
         failure = nil
         refresh.endRefreshing()
+        applyZoom(zoom)
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
@@ -191,6 +282,10 @@ extension WebContainer: WKNavigationDelegate {
             ? "You're offline. Live scores need a connection."
             : "Couldn't reach the board. \(ns.localizedDescription)"
     }
+}
+
+extension WebContainer: UIGestureRecognizerDelegate {
+    func gestureRecognizer(_ a: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith b: UIGestureRecognizer) -> Bool { true }
 }
 
 extension WebContainer: WKUIDelegate {
