@@ -22,8 +22,7 @@ final class WebContainer: NSObject, ObservableObject {
         config.defaultWebpagePreferences.allowsContentJavaScript = true
         config.allowsInlineMediaPlayback = true
         // Lets app.js hide the Safari "Add to Home Screen" hint and know it is inside the app.
-        let script = WKUserScript(source: "window.cfbNative = true;", injectionTime: .atDocumentStart, forMainFrameOnly: true)
-        config.userContentController.addUserScript(script)
+        config.userContentController.addUserScript(WebContainer.startScript(level: PageZoom.load(), width: 0))
 
         webView = WKWebView(frame: .zero, configuration: config)
         super.init()
@@ -69,6 +68,30 @@ final class WebContainer: NSObject, ObservableObject {
                                            object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.refreshIfStale() }
         })
+    }
+
+    /// Runs before the page parses: marks the app and applies the saved zoom as the viewport meta appears,
+    /// so loads and reloads never flash at 100%. Width 0 (not laid out yet) leaves the meta alone.
+    private static func startScript(level: Double, width: CGFloat) -> WKUserScript {
+        let layout = width > 0 ? Int((width / level).rounded()) : 0
+        let source = """
+        window.cfbNative = true;
+        (function () {
+          var w = \(layout), s = \(level);
+          if (!w || s === 1) return;
+          function fix() {
+            var m = document.querySelector('meta[name=viewport]');
+            if (!m) return false;
+            m.content = 'width=' + w + ', initial-scale=' + s + ', minimum-scale=' + s + ', maximum-scale=' + s + ', viewport-fit=cover';
+            return true;
+          }
+          if (fix()) return;
+          var o = new MutationObserver(function () { if (fix()) o.disconnect(); });
+          o.observe(document, { childList: true, subtree: true });
+          document.addEventListener('DOMContentLoaded', function () { fix(); o.disconnect(); });
+        })();
+        """
+        return WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true)
     }
 
     /// Reload only when the page is actually holding a stale slate.
@@ -159,6 +182,9 @@ final class WebContainer: NSObject, ObservableObject {
     /// CSS zoom both scaled the boxes but left the text at its original size here.)
     func applyZoom(_ level: Double) {
         lastApplied = level
+        let controller = webView.configuration.userContentController
+        controller.removeAllUserScripts()
+        controller.addUserScript(WebContainer.startScript(level: level, width: webView.bounds.width))
         let width = Int((max(webView.bounds.width, 1) / level).rounded())
         let js = "(function(){var m=document.querySelector('meta[name=viewport]');if(!m){m=document.createElement('meta');m.name='viewport';document.head.appendChild(m);}m.content='width=\(width), initial-scale=\(level), minimum-scale=\(level), maximum-scale=\(level), viewport-fit=cover';})()"
         webView.evaluateJavaScript(js, completionHandler: nil)

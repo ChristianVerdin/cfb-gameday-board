@@ -10,6 +10,7 @@ struct BoardActions {
     let zoomOut: () -> Void
     let zoomReset: () -> Void
     let zoom: Double
+    let zoomEnabled: Bool
 }
 
 extension FocusedValues {
@@ -21,6 +22,7 @@ struct BoardCommands: Commands {
     @FocusedValue(\.boardActions) private var actions
 
     private var zoom: Double { actions?.zoom ?? PageZoom.actual }
+    private var zoomEnabled: Bool { actions?.zoomEnabled ?? true }
 
     var body: some Commands {
         CommandMenu("Board") {
@@ -37,18 +39,23 @@ struct BoardCommands: Commands {
         CommandGroup(after: .toolbar) {
             Button("Zoom In") { actions?.zoomIn() }
                 .keyboardShortcut("=")
-                .disabled(zoom >= PageZoom.maximum)
-            // Command-Plus on keyboards that send "+" instead of "=" with Shift.
+                .disabled(!zoomEnabled || zoom >= PageZoom.maximum)
+            // Command-Plus: a keyboard may send "+" with or without Shift held. The simulator's key
+            // injection cannot produce a shifted "+", so these two are untested; Command-= is verified.
             Button("Zoom In") { actions?.zoomIn() }
                 .keyboardShortcut("+")
-                .disabled(zoom >= PageZoom.maximum)
+                .disabled(!zoomEnabled || zoom >= PageZoom.maximum)
+                .hidden()
+            Button("Zoom In") { actions?.zoomIn() }
+                .keyboardShortcut("+", modifiers: [.command, .shift])
+                .disabled(!zoomEnabled || zoom >= PageZoom.maximum)
                 .hidden()
             Button("Zoom Out") { actions?.zoomOut() }
                 .keyboardShortcut("-")
-                .disabled(zoom <= PageZoom.minimum)
+                .disabled(!zoomEnabled || zoom <= PageZoom.minimum)
             Button("Actual Size") { actions?.zoomReset() }
                 .keyboardShortcut("0")
-                .disabled(zoom == PageZoom.actual)
+                .disabled(!zoomEnabled || zoom == PageZoom.actual)
         }
     }
 }

@@ -35,7 +35,8 @@ struct RootView: View {
             zoomIn: { container.zoomIn() },
             zoomOut: { container.zoomOut() },
             zoomReset: { container.zoomReset() },
-            zoom: container.zoom
+            zoom: container.zoom,
+            zoomEnabled: tab.fragment != nil
         ))
         .onAppear { WindowSizing.apply() }
         .onChange(of: tab) { old, new in
