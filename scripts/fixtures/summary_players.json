@@ -1,0 +1,1731 @@
+{
+ "header": {
+  "id": "401856758",
+  "competitions": [
+   {
+    "status": {
+     "type": {
+      "state": "post"
+     }
+    },
+    "competitors": [
+     {
+      "id": "99",
+      "homeAway": "away"
+     },
+     {
+      "id": "8",
+      "homeAway": "home"
+     }
+    ]
+   }
+  ]
+ },
+ "boxscore": {
+  "players": [
+   {
+    "team": {
+     "id": "99",
+     "abbreviation": "LSU",
+     "displayName": "LSU Tigers",
+     "shortDisplayName": "LSU",
+     "location": "LSU",
+     "name": "Tigers"
+    },
+    "statistics": [
+     {
+      "name": "passing",
+      "text": "LSU Passing",
+      "labels": [
+       "C/ATT",
+       "YDS",
+       "AVG",
+       "TD",
+       "INT",
+       "QBR"
+      ],
+      "descriptions": [
+       "Completions/Attempts",
+       "Yards",
+       "Yards Per Pass Attempt",
+       "Touchdowns",
+       "Interceptions",
+       "Adjusted QBR"
+      ],
+      "totals": [
+       "24/37",
+       "248",
+       "6.7",
+       "1",
+       "0",
+       "--"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "5078810",
+         "displayName": "Sam Leavitt",
+         "jersey": "10"
+        },
+        "stats": [
+         "23/34",
+         "231",
+         "6.8",
+         "1",
+         "0",
+         "71.4"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5141563",
+         "displayName": "Husan Longstreet",
+         "jersey": "8"
+        },
+        "stats": [
+         "1/3",
+         "17",
+         "5.7",
+         "0",
+         "0",
+         "24.5"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "rushing",
+      "text": "LSU Rushing",
+      "labels": [
+       "CAR",
+       "YDS",
+       "AVG",
+       "TD",
+       "LONG"
+      ],
+      "descriptions": [
+       "Rushing Attempts",
+       "Yards",
+       "Yards Per Rushing Attempt",
+       "Touchdowns",
+       "Longest Run"
+      ],
+      "totals": [
+       "46",
+       "305",
+       "6.6",
+       "2",
+       "55"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "5079482",
+         "displayName": "Dilin Jones",
+         "jersey": "13"
+        },
+        "stats": [
+         "23",
+         "184",
+         "8.0",
+         "2",
+         "55"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5141563",
+         "displayName": "Husan Longstreet",
+         "jersey": "8"
+        },
+        "stats": [
+         "11",
+         "62",
+         "5.6",
+         "0",
+         "11"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5078810",
+         "displayName": "Sam Leavitt",
+         "jersey": "10"
+        },
+        "stats": [
+         "9",
+         "41",
+         "4.6",
+         "0",
+         "11"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4921154",
+         "displayName": "Eugene Wilson III",
+         "jersey": "3"
+        },
+        "stats": [
+         "2",
+         "17",
+         "8.5",
+         "0",
+         "12"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5079379",
+         "displayName": "Caden Durham",
+         "jersey": "29"
+        },
+        "stats": [
+         "1",
+         "1",
+         "1.0",
+         "0",
+         "1"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "receiving",
+      "text": "LSU Receiving",
+      "labels": [
+       "REC",
+       "YDS",
+       "AVG",
+       "TD",
+       "LONG"
+      ],
+      "descriptions": [
+       "Receptions",
+       "Yards",
+       "Yards Per Reception",
+       "Touchdowns",
+       "Longest Reception"
+      ],
+      "totals": [
+       "24",
+       "248",
+       "10.3",
+       "1",
+       "29"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "5079420",
+         "displayName": "Trey'Dez Green",
+         "jersey": "7"
+        },
+        "stats": [
+         "6",
+         "91",
+         "15.2",
+         "1",
+         "29"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5114311",
+         "displayName": "Jackson Harris",
+         "jersey": "4"
+        },
+        "stats": [
+         "4",
+         "54",
+         "13.5",
+         "0",
+         "22"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5266919",
+         "displayName": "Corey Barber Jr.",
+         "jersey": "83"
+        },
+        "stats": [
+         "5",
+         "37",
+         "7.4",
+         "0",
+         "14"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4921154",
+         "displayName": "Eugene Wilson III",
+         "jersey": "3"
+        },
+        "stats": [
+         "4",
+         "27",
+         "6.8",
+         "0",
+         "11"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4870696",
+         "displayName": "Malik Elzy",
+         "jersey": "88"
+        },
+        "stats": [
+         "2",
+         "23",
+         "11.5",
+         "0",
+         "17"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5079482",
+         "displayName": "Dilin Jones",
+         "jersey": "13"
+        },
+        "stats": [
+         "2",
+         "13",
+         "6.5",
+         "0",
+         "11"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5079379",
+         "displayName": "Caden Durham",
+         "jersey": "29"
+        },
+        "stats": [
+         "1",
+         "3",
+         "3.0",
+         "0",
+         "3"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "fumbles",
+      "text": "LSU Fumbles",
+      "labels": [
+       "FUM",
+       "LOST",
+       "REC"
+      ],
+      "descriptions": [
+       "Fumbles",
+       "Fumbles Lost",
+       "Fumbles Recovered"
+      ],
+      "totals": [
+       "1",
+       "0",
+       "1"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "5079482",
+         "displayName": "Dilin Jones",
+         "jersey": "13"
+        },
+        "stats": [
+         "1",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5158961",
+         "displayName": "Deuce Geralds",
+         "jersey": "99"
+        },
+        "stats": [
+         "0",
+         "0",
+         "1"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "defensive",
+      "text": "LSU Defense",
+      "labels": [
+       "TOT",
+       "SOLO",
+       "SACKS",
+       "TFL",
+       "PD",
+       "QB HUR",
+       "TD"
+      ],
+      "descriptions": [
+       "Tackles",
+       "Solo Tackles",
+       "Sacks",
+       "Tackles For Loss",
+       "Passes Defended",
+       "Quarterback Hurries",
+       "Touchdowns"
+      ],
+      "totals": [
+       "63",
+       "27",
+       "2",
+       "4",
+       "9",
+       "6",
+       "0"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "5079550",
+         "displayName": "Davhon Keys",
+         "jersey": "42"
+        },
+        "stats": [
+         "10",
+         "2",
+         "0",
+         "0.5",
+         "1",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5117455",
+         "displayName": "Ty Benefield",
+         "jersey": "2"
+        },
+        "stats": [
+         "8",
+         "3",
+         "0",
+         "0",
+         "2",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5147354",
+         "displayName": "PJ Woodland",
+         "jersey": "11"
+        },
+        "stats": [
+         "7",
+         "6",
+         "0",
+         "0",
+         "1",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5078914",
+         "displayName": "Tamarcus Cooley",
+         "jersey": "0"
+        },
+        "stats": [
+         "6",
+         "3",
+         "0",
+         "0.5",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5127935",
+         "displayName": "Dominick McKinley",
+         "jersey": "96"
+        },
+        "stats": [
+         "3",
+         "2",
+         "0",
+         "0.5",
+         "1",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5146862",
+         "displayName": "Gabriel Reliford",
+         "jersey": "19"
+        },
+        "stats": [
+         "3",
+         "2",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5229444",
+         "displayName": "TJ Dottery",
+         "jersey": "6"
+        },
+        "stats": [
+         "3",
+         "2",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5112647",
+         "displayName": "Jordan Ross",
+         "jersey": "29"
+        },
+        "stats": [
+         "3",
+         "1",
+         "0",
+         "0.5",
+         "0",
+         "2",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5141632",
+         "displayName": "DJ Pickett",
+         "jersey": "5"
+        },
+        "stats": [
+         "3",
+         "1",
+         "0",
+         "0",
+         "3",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4917971",
+         "displayName": "Princewill Umanmielen",
+         "jersey": "1"
+        },
+        "stats": [
+         "3",
+         "0",
+         "0",
+         "0",
+         "0",
+         "4",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5127027",
+         "displayName": "Malik Blocton",
+         "jersey": "47"
+        },
+        "stats": [
+         "3",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5158961",
+         "displayName": "Deuce Geralds",
+         "jersey": "99"
+        },
+        "stats": [
+         "2",
+         "2",
+         "1",
+         "1",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4870756",
+         "displayName": "Ja'Keem Jackson",
+         "jersey": "8"
+        },
+        "stats": [
+         "2",
+         "2",
+         "0",
+         "0",
+         "1",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4899347",
+         "displayName": "Stephiylan Green",
+         "jersey": "90"
+        },
+        "stats": [
+         "2",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5113179",
+         "displayName": "Dylan Carpenter",
+         "jersey": "97"
+        },
+        "stats": [
+         "2",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5207618",
+         "displayName": "Aidan Anding",
+         "jersey": "23"
+        },
+        "stats": [
+         "1",
+         "1",
+         "1",
+         "1",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5079384",
+         "displayName": "Kolaj Cobbins",
+         "jersey": "48"
+        },
+        "stats": [
+         "1",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5091730",
+         "displayName": "Seth Knothe",
+         "jersey": "46"
+        },
+        "stats": [
+         "1",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "interceptions",
+      "text": "LSU Interceptions",
+      "labels": [
+       "INT",
+       "YDS",
+       "TD"
+      ],
+      "descriptions": [
+       "Interceptions",
+       "Yards",
+       "Touchdowns"
+      ],
+      "totals": [
+       "1",
+       "0",
+       "0"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "5147354",
+         "displayName": "PJ Woodland",
+         "jersey": "11"
+        },
+        "stats": [
+         "1",
+         "0",
+         "0"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "kickReturns",
+      "text": "LSU Kick Returns",
+      "labels": [
+       "NO",
+       "YDS",
+       "AVG",
+       "LONG",
+       "TD"
+      ],
+      "descriptions": [
+       "Kick Returns",
+       "Yards",
+       "Yards Per Kick Return",
+       "Longest Kick Return",
+       "Touchdowns"
+      ],
+      "totals": [],
+      "athletes": []
+     },
+     {
+      "name": "puntReturns",
+      "text": "LSU Punt Returns",
+      "labels": [
+       "NO",
+       "YDS",
+       "AVG",
+       "LONG",
+       "TD"
+      ],
+      "descriptions": [
+       "Punt Returns",
+       "Yards",
+       "Yards Per Punt Return",
+       "Longest Punt Return",
+       "Touchdowns"
+      ],
+      "totals": [
+       "1",
+       "7",
+       "7.0",
+       "7",
+       "0"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "4921154",
+         "displayName": "Eugene Wilson III",
+         "jersey": "3"
+        },
+        "stats": [
+         "1",
+         "7",
+         "7.0",
+         "7",
+         "0"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "kicking",
+      "text": "LSU Kicking",
+      "labels": [
+       "FG",
+       "PCT",
+       "LONG",
+       "XP",
+       "PTS"
+      ],
+      "descriptions": [
+       "Field Goals Made/Attempts",
+       "Field Goal Percentage",
+       "Longest Field Goal Made",
+       "Extra Points Made/Attempts",
+       "Kicking Points"
+      ],
+      "totals": [
+       "2/3",
+       "66.7",
+       "52",
+       "1/3",
+       "7"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "5219533",
+         "displayName": "Scott Starzyk",
+         "jersey": "80"
+        },
+        "stats": [
+         "2/3",
+         "67.0",
+         "52",
+         "1/3",
+         "7"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "punting",
+      "text": "LSU Punting",
+      "labels": [
+       "NO",
+       "YDS",
+       "AVG",
+       "TB",
+       "In 20",
+       "LONG"
+      ],
+      "descriptions": [
+       "Punts",
+       "Yards",
+       "Average Punt Yards",
+       "Touchbacks",
+       "Punts Inside 20",
+       "Longest Punt"
+      ],
+      "totals": [
+       "2",
+       "90",
+       "45.0",
+       "0",
+       "0",
+       "52"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "5215336",
+         "displayName": "Hayden Craig",
+         "jersey": "99"
+        },
+        "stats": [
+         "2",
+         "90",
+         "45.0",
+         "0",
+         "0",
+         "52"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "team": {
+     "id": "8",
+     "abbreviation": "ARK",
+     "displayName": "Arkansas Razorbacks",
+     "shortDisplayName": "Arkansas",
+     "location": "Arkansas",
+     "name": "Razorbacks"
+    },
+    "statistics": [
+     {
+      "name": "passing",
+      "text": "Arkansas Passing",
+      "labels": [
+       "C/ATT",
+       "YDS",
+       "AVG",
+       "TD",
+       "INT",
+       "QBR"
+      ],
+      "descriptions": [
+       "Completions/Attempts",
+       "Yards",
+       "Yards Per Pass Attempt",
+       "Touchdowns",
+       "Interceptions",
+       "Adjusted QBR"
+      ],
+      "totals": [
+       "18/35",
+       "203",
+       "5.8",
+       "0",
+       "1",
+       "--"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "5079516",
+         "displayName": "KJ Jackson",
+         "jersey": "7"
+        },
+        "stats": [
+         "18/35",
+         "203",
+         "5.8",
+         "0",
+         "1",
+         "58.3"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "rushing",
+      "text": "Arkansas Rushing",
+      "labels": [
+       "CAR",
+       "YDS",
+       "AVG",
+       "TD",
+       "LONG"
+      ],
+      "descriptions": [
+       "Rushing Attempts",
+       "Yards",
+       "Yards Per Rushing Attempt",
+       "Touchdowns",
+       "Longest Run"
+      ],
+      "totals": [
+       "29",
+       "75",
+       "2.6",
+       "0",
+       "9"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "5079516",
+         "displayName": "KJ Jackson",
+         "jersey": "7"
+        },
+        "stats": [
+         "13",
+         "37",
+         "2.8",
+         "0",
+         "8"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5222564",
+         "displayName": "Cam Settles",
+         "jersey": "27"
+        },
+        "stats": [
+         "9",
+         "21",
+         "2.3",
+         "0",
+         "9"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4805256",
+         "displayName": "Sutton Smith",
+         "jersey": "5"
+        },
+        "stats": [
+         "3",
+         "9",
+         "3.0",
+         "0",
+         "5"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5079589",
+         "displayName": "Braylen Russell",
+         "jersey": "0"
+        },
+        "stats": [
+         "4",
+         "8",
+         "2.0",
+         "0",
+         "7"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "receiving",
+      "text": "Arkansas Receiving",
+      "labels": [
+       "REC",
+       "YDS",
+       "AVG",
+       "TD",
+       "LONG"
+      ],
+      "descriptions": [
+       "Receptions",
+       "Yards",
+       "Yards Per Reception",
+       "Touchdowns",
+       "Longest Reception"
+      ],
+      "totals": [
+       "18",
+       "203",
+       "11.3",
+       "0",
+       "35"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "4717430",
+         "displayName": "Chris Marshall",
+         "jersey": "6"
+        },
+        "stats": [
+         "5",
+         "57",
+         "11.4",
+         "0",
+         "19"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4899360",
+         "displayName": "Jaden Platt",
+         "jersey": "83"
+        },
+        "stats": [
+         "2",
+         "41",
+         "20.5",
+         "0",
+         "35"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5201871",
+         "displayName": "Antonio Jordan",
+         "jersey": "19"
+        },
+        "stats": [
+         "2",
+         "33",
+         "16.5",
+         "0",
+         "21"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4870870",
+         "displayName": "Ty Lockwood",
+         "jersey": "85"
+        },
+        "stats": [
+         "3",
+         "25",
+         "8.3",
+         "0",
+         "10"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5222564",
+         "displayName": "Cam Settles",
+         "jersey": "27"
+        },
+        "stats": [
+         "1",
+         "14",
+         "14.0",
+         "0",
+         "14"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4805256",
+         "displayName": "Sutton Smith",
+         "jersey": "5"
+        },
+        "stats": [
+         "1",
+         "12",
+         "12.0",
+         "0",
+         "12"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "3116099",
+         "displayName": "Monte Harrison",
+         "jersey": "11"
+        },
+        "stats": [
+         "1",
+         "10",
+         "10.0",
+         "0",
+         "10"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5120970",
+         "displayName": "Ismael Cisse",
+         "jersey": "4"
+        },
+        "stats": [
+         "2",
+         "8",
+         "4.0",
+         "0",
+         "7"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4917349",
+         "displayName": "Jamari Hawkins",
+         "jersey": "9"
+        },
+        "stats": [
+         "1",
+         "3",
+         "3.0",
+         "0",
+         "3"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "fumbles",
+      "text": "Arkansas Fumbles",
+      "labels": [
+       "FUM",
+       "LOST",
+       "REC"
+      ],
+      "descriptions": [
+       "Fumbles",
+       "Fumbles Lost",
+       "Fumbles Recovered"
+      ],
+      "totals": [
+       "1",
+       "1",
+       "0"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "5079516",
+         "displayName": "KJ Jackson",
+         "jersey": "7"
+        },
+        "stats": [
+         "1",
+         "1",
+         "0"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "defensive",
+      "text": "Arkansas Defense",
+      "labels": [
+       "TOT",
+       "SOLO",
+       "SACKS",
+       "TFL",
+       "PD",
+       "QB HUR",
+       "TD"
+      ],
+      "descriptions": [
+       "Tackles",
+       "Solo Tackles",
+       "Sacks",
+       "Tackles For Loss",
+       "Passes Defended",
+       "Quarterback Hurries",
+       "Touchdowns"
+      ],
+      "totals": [
+       "88",
+       "38",
+       "2",
+       "3",
+       "3",
+       "5",
+       "1"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "4870071",
+         "displayName": "Miguel Mitchell",
+         "jersey": "24"
+        },
+        "stats": [
+         "12",
+         "6",
+         "0",
+         "0",
+         "1",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5227212",
+         "displayName": "Ja'Quavion Smith",
+         "jersey": "25"
+        },
+        "stats": [
+         "8",
+         "4",
+         "1",
+         "1",
+         "0",
+         "2",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5121992",
+         "displayName": "Joker Johnson",
+         "jersey": "20"
+        },
+        "stats": [
+         "7",
+         "4",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4905593",
+         "displayName": "Brylan Green",
+         "jersey": "34"
+        },
+        "stats": [
+         "7",
+         "3",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5086143",
+         "displayName": "Ben Bogle",
+         "jersey": "44"
+        },
+        "stats": [
+         "7",
+         "3",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5079715",
+         "displayName": "Bradley Shaw",
+         "jersey": "7"
+        },
+        "stats": [
+         "6",
+         "2",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4921499",
+         "displayName": "Shelton Lewis",
+         "jersey": "2"
+        },
+        "stats": [
+         "5",
+         "3",
+         "0",
+         "0",
+         "2",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5079380",
+         "displayName": "Charlie Collins",
+         "jersey": "9"
+        },
+        "stats": [
+         "5",
+         "1",
+         "1",
+         "1",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5146899",
+         "displayName": "Carlon Jones",
+         "jersey": "91"
+        },
+        "stats": [
+         "4",
+         "2",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5147145",
+         "displayName": "Khmori House",
+         "jersey": "6"
+        },
+        "stats": [
+         "4",
+         "2",
+         "0",
+         "0",
+         "0",
+         "2",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4870878",
+         "displayName": "Hunter Osborne",
+         "jersey": "0"
+        },
+        "stats": [
+         "4",
+         "1",
+         "0",
+         "0",
+         "0",
+         "1",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4875604",
+         "displayName": "Phoenix Jackson",
+         "jersey": "8"
+        },
+        "stats": [
+         "3",
+         "1",
+         "0",
+         "0.5",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5081387",
+         "displayName": "Christian Harrison",
+         "jersey": "1"
+        },
+        "stats": [
+         "3",
+         "1",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5161904",
+         "displayName": "Danny Beale III",
+         "jersey": "99"
+        },
+        "stats": [
+         "3",
+         "1",
+         "0",
+         "0.5",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5141966",
+         "displayName": "La'khi Roland",
+         "jersey": "4"
+        },
+        "stats": [
+         "2",
+         "2",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4833606",
+         "displayName": "David Oke",
+         "jersey": "92"
+        },
+        "stats": [
+         "2",
+         "1",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5079701",
+         "displayName": "Steven Soles Jr.",
+         "jersey": "35"
+        },
+        "stats": [
+         "2",
+         "1",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5079718",
+         "displayName": "Xadavien Sims",
+         "jersey": "88"
+        },
+        "stats": [
+         "2",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "5369921",
+         "displayName": "Antonio Sandel-Bascomb",
+         "jersey": "55"
+        },
+        "stats": [
+         "2",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ]
+       },
+       {
+        "athlete": {
+         "id": "4805256",
+         "displayName": "Sutton Smith",
+         "jersey": "5"
+        },
+        "stats": [
+         "0",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0",
+         "1"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "interceptions",
+      "text": "Arkansas Interceptions",
+      "labels": [
+       "INT",
+       "YDS",
+       "TD"
+      ],
+      "descriptions": [
+       "Interceptions",
+       "Yards",
+       "Touchdowns"
+      ],
+      "totals": [],
+      "athletes": []
+     },
+     {
+      "name": "kickReturns",
+      "text": "Arkansas Kick Returns",
+      "labels": [
+       "NO",
+       "YDS",
+       "AVG",
+       "LONG",
+       "TD"
+      ],
+      "descriptions": [
+       "Kick Returns",
+       "Yards",
+       "Yards Per Kick Return",
+       "Longest Kick Return",
+       "Touchdowns"
+      ],
+      "totals": [
+       "1",
+       "26",
+       "26.0",
+       "26",
+       "0"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "4917349",
+         "displayName": "Jamari Hawkins",
+         "jersey": "9"
+        },
+        "stats": [
+         "1",
+         "26",
+         "26.0",
+         "26",
+         "0"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "puntReturns",
+      "text": "Arkansas Punt Returns",
+      "labels": [
+       "NO",
+       "YDS",
+       "AVG",
+       "LONG",
+       "TD"
+      ],
+      "descriptions": [
+       "Punt Returns",
+       "Yards",
+       "Yards Per Punt Return",
+       "Longest Punt Return",
+       "Touchdowns"
+      ],
+      "totals": [
+       "1",
+       "79",
+       "79.0",
+       "79",
+       "1"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "4805256",
+         "displayName": "Sutton Smith",
+         "jersey": "5"
+        },
+        "stats": [
+         "1",
+         "79",
+         "79.0",
+         "79",
+         "1"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "kicking",
+      "text": "Arkansas Kicking",
+      "labels": [
+       "FG",
+       "PCT",
+       "LONG",
+       "XP",
+       "PTS"
+      ],
+      "descriptions": [
+       "Field Goals Made/Attempts",
+       "Field Goal Percentage",
+       "Longest Field Goal Made",
+       "Extra Points Made/Attempts",
+       "Kicking Points"
+      ],
+      "totals": [
+       "1/1",
+       "100.0",
+       "29",
+       "1/1",
+       "4"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "5150450",
+         "displayName": "Max Gilbert",
+         "jersey": "30"
+        },
+        "stats": [
+         "1/1",
+         "100.0",
+         "29",
+         "1/1",
+         "4"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "punting",
+      "text": "Arkansas Punting",
+      "labels": [
+       "NO",
+       "YDS",
+       "AVG",
+       "TB",
+       "In 20",
+       "LONG"
+      ],
+      "descriptions": [
+       "Punts",
+       "Yards",
+       "Average Punt Yards",
+       "Touchbacks",
+       "Punts Inside 20",
+       "Longest Punt"
+      ],
+      "totals": [
+       "4",
+       "186",
+       "46.5",
+       "0",
+       "3",
+       "61"
+      ],
+      "athletes": [
+       {
+        "athlete": {
+         "id": "5083151",
+         "displayName": "Jesse Ehrlich",
+         "jersey": "34"
+        },
+        "stats": [
+         "4",
+         "186",
+         "46.5",
+         "0",
+         "3",
+         "61"
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

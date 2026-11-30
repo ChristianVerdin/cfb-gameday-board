@@ -236,12 +236,7 @@
       liveStatus.error = String(err.message || err);
     }
     render();
-    if (sheet) {
-      const g = games.find(x => x.id === sheet.id);
-      if (g && isLive(g)) loadGame(sheet.id);                              // live: refresh with the board
-      else if (g && started(g) && !sheet.data && !sheet.loading) loadGame(sheet.id);   // kicked off while open
-      else renderGame();
-    }
+    pollGames();
   }
   function mapsUrl(g) { return "https://maps.apple.com/?q=" + encodeURIComponent([g.venue,g.city,g.state].filter(Boolean).join(" ")); }
   function teamLabel(t) { return t ? `${(t.rank && t.rank<30)?"#"+t.rank+" ":""}${t.name}` : "TBD"; }
@@ -261,39 +256,361 @@
     try { await navigator.clipboard.writeText(text); if (btn) { const old=btn.textContent; btn.textContent="Copied"; setTimeout(()=>btn.textContent=old,1200);} }
     catch(e) { alert(text); }
   }
-  // Game sheet (#game/<id>): ESPN summary trimmed by /api/game. Every ESPN string goes through esc().
+  // Game view (#game/<id>, #games/<ids>): a full page of its own with a tab per open game and 1-4 split panes.
+  // ESPN summary trimmed by /api/game. Every ESPN string goes through esc().
   function esc(v) { return String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c]); }
-  function gameHash(hash) { const m = /^#game\/(\d{6,12})$/.exec(String(hash || "")); return m ? m[1] : null; }
-  let sheet = null;   // { id, tab, data, error, loading, fromBoard, prevHash }
+  const GID = /^\d{6,12}$/;
+  const TABS_KEY = "cfb_gameday_gtabs_v1", MAX_TABS = 8, GAME_POLL_MS = 25000;
+  const gameIds = new Set(games.map(g => g.id));
+  const byId = id => games.find(x => x.id === id);
+  const gv = {};          // id -> { sub, pteam, data, error, loading, at }
+  const used = {};        // id -> last-used counter, for the least-recently-used drop
+  const paneHtmlCache = {};
+  const SUBS = ["scoring", "box", "players", "leaders", "drives"];
+  let tabs = [], panes = [null], fp = 0, layout = 1, mode = "board", fromBoard = false, prevHash = "", boardScroll = 0, openerId = "", useTick = 0;
+  const gstate = id => gv[id] || (gv[id] = { sub: "scoring", pteam: "away" });
+  function paneCap() { const w = window.innerWidth; return w >= 1300 ? 4 : w >= 900 ? 2 : 1; }
+  function effN() { return Math.max(1, Math.min(layout, paneCap())); }
+  function fpe() { return effN() > 1 && fp >= effN() ? 0 : fp; }
+  function shownIds() { const n = effN(); return n === 1 ? [panes[fp] || panes.find(Boolean) || null] : panes.slice(0, n); }
+  function focusId() { return shownIds()[effN() === 1 ? 0 : fpe()] || null; }
+  function parseGameHash(hash) {
+    const h = String(hash || "");
+    let m = /^#game\/(\d{6,12})$/.exec(h);
+    if (m) return { single: m[1] };
+    m = /^#games\/([\d,]*)(?:\?(.*))?$/.exec(h);
+    if (!m) return null;
+    const q = new URLSearchParams(m[2] || "");
+    return { ids: m[1].split(",").filter(x => GID.test(x)), f: q.get("f") || "", n: Number(q.get("n")) || 1, p: (q.get("p") || "").split(","), s: q.get("s") || "", t: q.get("t") || "" };
+  }
+  function gameHashNow() {
+    const f = focusId(), st = f ? gstate(f) : null;
+    if (tabs.length === 1 && layout === 1 && f && st.sub === "scoring") return "#game/" + f;
+    return "#games/" + tabs.join(",") + "?f=" + (f || "") + (layout > 1 ? "&n=" + layout + "&p=" + panes.map(x => x || "").join(",") : "")
+      + (st && st.sub !== "scoring" ? "&s=" + st.sub + (st.sub === "players" && st.pteam === "home" ? "&t=home" : "") : "");
+  }
+  // Keep the pane list consistent with the tabs: no stale or duplicate ids, empty panes filled from tabs not on screen.
+  function normalize() {
+    tabs = [...new Set(tabs)].slice(0, MAX_TABS);
+    layout = Math.min(4, Math.max(1, layout | 0));
+    const seen = new Set();
+    panes = Array.from({ length: layout }, (_, i) => {
+      const id = panes[i];
+      if (!id || !tabs.includes(id) || seen.has(id)) return null;
+      seen.add(id); return id;
+    });
+    const spare = tabs.filter(id => !seen.has(id));
+    panes = panes.map(id => id || spare.shift() || null);
+    if (fp >= layout || fp < 0) fp = 0;
+    if (!panes[fp]) { const j = panes.findIndex(Boolean); fp = j < 0 ? 0 : j; }
+  }
+  function saveTabs() {
+    const keep = id => (gameIds.has(id) ? id : null);
+    try { localStorage.setItem(TABS_KEY, JSON.stringify({ tabs: tabs.filter(keep), panes: panes.map(keep), fp, n: layout })); } catch (e) {}
+  }
+  function restoreTabs() {
+    try {
+      const s = JSON.parse(localStorage.getItem(TABS_KEY) || "null");
+      if (!s || !Array.isArray(s.tabs)) return;
+      tabs = s.tabs.filter(id => typeof id === "string" && gameIds.has(id)).slice(0, MAX_TABS);
+      layout = Number(s.n) || 1;
+      panes = Array.isArray(s.panes) ? s.panes.map(id => (tabs.includes(id) ? id : null)) : [];
+      fp = Number(s.fp) || 0;
+      normalize();
+    } catch (e) {}
+  }
+  function touch(id) { used[id] = ++useTick; }
+  function addTab(id) {
+    if (tabs.includes(id)) return;
+    if (tabs.length >= MAX_TABS) {
+      const onScreen = new Set(shownIds());
+      const victim = tabs.filter(t => !onScreen.has(t)).sort((a, b) => (used[a] || 0) - (used[b] || 0))[0];
+      if (victim) { tabs.splice(tabs.indexOf(victim), 1); panes = panes.map(p => (p === victim ? null : p)); delete gv[victim]; delete paneHtmlCache[victim]; }
+    }
+    tabs.push(id);
+  }
+  // Where an opened game lands: its own pane if it is already showing, else the first empty pane, else the focused one.
+  function place(id) {
+    const n = effN();
+    let at = n === 1 ? panes.indexOf(id) : panes.slice(0, n).indexOf(id);
+    if (at < 0) {
+      at = n === 1 ? -1 : panes.slice(0, n).findIndex(p => !p);
+      if (at < 0) at = n === 1 ? fp : fpe();
+      panes[at] = id;
+    }
+    fp = at;
+  }
+  function openGame(id, from) {
+    if (!GID.test(id)) return;
+    if (from) openerId = id;
+    addTab(id); touch(id);
+    normalize();
+    place(id);
+    normalize();
+    enterGames({ push: true });
+  }
+  function enterGames(o) {
+    if (mode !== "games") {
+      if (o.push) { boardScroll = window.scrollY; prevHash = parseGameHash(location.hash) ? "" : location.hash; fromBoard = true; }
+      mode = "games";
+      document.body.classList.add("gmode");
+      window.scrollTo(0, 0);
+      if (o.push) history.pushState(null, "", location.pathname + location.search + gameHashNow());
+    } else if (o.push) history.replaceState(null, "", location.pathname + location.search + gameHashNow());
+    saveTabs();
+    renderView();
+    if (o.focus !== false) { const t = document.getElementById("gt-" + focusId()); if (t) t.focus({ preventScroll: true }); }
+  }
+  function showBoard() {
+    if (mode !== "games") return;
+    mode = "board";
+    document.body.classList.remove("gmode");
+    const v = $("gview"); if (v) v.hidden = true;
+    window.scrollTo(0, boardScroll);
+    renderGbar();
+    const back = openerId && document.querySelector(`[data-gid="${openerId}"], [data-open="${openerId}"]`);
+    if (back) back.focus({ preventScroll: true });
+    openerId = "";
+  }
+  function leaveGames() {
+    if (mode !== "games") return;
+    if (fromBoard) { fromBoard = false; history.back(); setTimeout(showBoard, 400); return; }   // hashchange shows the board; the timer covers a browser that skips it
+    history.replaceState(null, "", location.pathname + location.search + prevHash);
+    showBoard();
+  }
+  function closeTab(id) {
+    const at = tabs.indexOf(id);
+    if (at < 0) return;
+    tabs.splice(at, 1);
+    panes = panes.map(p => (p === id ? null : p));
+    delete gv[id]; delete paneHtmlCache[id];
+    normalize();
+    saveTabs();
+    if (mode !== "games") { renderGbar(); return; }
+    if (!tabs.length) { leaveGames(); return; }
+    enterGames({ push: true, focus: false });
+    const next = document.getElementById("gt-" + tabs[Math.min(at, tabs.length - 1)]);
+    if (next) next.focus({ preventScroll: true });
+  }
+  function setLayout(n) {
+    n = Math.min(n, paneCap());
+    if (n < 1 || n === layout) return;
+    const f = focusId();
+    panes = [f, ...panes.filter(x => x && x !== f)];
+    layout = n; fp = 0;
+    normalize();
+    enterGames({ push: true, focus: false });
+  }
+  function syncHash() { history.replaceState(null, "", location.pathname + location.search + gameHashNow()); }
+  function setFocus(i) {
+    if (i === fp || !panes[i]) return;
+    fp = i; touch(panes[i]);
+    history.replaceState(null, "", location.pathname + location.search + gameHashNow());
+    saveTabs(); updateBar(); markPanes();
+  }
+  function activate(id) {
+    const inView = effN() > 1 ? panes.slice(0, effN()).indexOf(id) : -1;
+    touch(id);
+    if (inView >= 0) setFocus(inView);
+    else if (id !== focusId()) { place(id); normalize(); enterGames({ push: true, focus: false }); }
+    const t = document.getElementById("gt-" + id); if (t) t.focus({ preventScroll: true });
+  }
+  function cycle(step) {
+    if (tabs.length < 2) return;
+    const i = tabs.indexOf(focusId());
+    activate(tabs[(i + step + tabs.length) % tabs.length]);
+  }
+  function assignPane(i, id) {
+    if (!id || i >= layout) return;
+    const at = panes.indexOf(id);
+    if (at === i) return;
+    addTab(id); touch(id);
+    if (at >= 0) panes[at] = panes[i];
+    panes[i] = id; fp = i;
+    normalize();
+    enterGames({ push: true, focus: false });
+  }
+  function applyGameHash(p, e) {
+    if (p.single) {
+      addTab(p.single); touch(p.single);
+      layout = 1; panes = [p.single]; fp = 0;
+    } else {
+      tabs = p.ids.slice(0, MAX_TABS);
+      tabs.forEach(touch);
+      layout = Math.min(4, Math.max(1, p.n));
+      panes = p.p.map(id => (tabs.includes(id) ? id : null));
+      fp = 0;
+    }
+    normalize();
+    const f = p.single || p.f;
+    if (f && tabs.includes(f)) {
+      place(f); normalize();
+      if (SUBS.includes(p.s)) { const st = gstate(f); st.sub = p.s; if (p.t === "home") st.pteam = "home"; }
+    }
+    if (!tabs.length) { if (mode === "games") showBoard(); return; }
+    if (mode !== "games") { fromBoard = !!e; prevHash = e && e.oldURL ? new URL(e.oldURL).hash : ""; boardScroll = window.scrollY; }
+    enterGames({ push: false });
+  }
+  function tabLabel(g) {
+    const a = g.away || {}, h = g.home || {};
+    const sub = isFinal(g) ? `${a.score || 0}–${h.score || 0} · FINAL` : isLive(g) ? `${a.score || 0}–${h.score || 0} · ${liveStatusText(g, true) || "LIVE"}` : fmtKick(g);
+    return [`${a.abbr || "TBD"} ${g.neutral ? "vs" : "@"} ${h.abbr || "TBD"}`, sub];
+  }
+  function tabHtml(id) {
+    const g = byId(id), shown = shownIds().includes(id), sel = id === focusId();
+    const [t, s] = g ? tabLabel(g) : [`Game ${id}`, "not on this board"];
+    return `<div class="gtab ${sel ? "sel" : shown ? "shown" : ""}" role="presentation">
+      <button class="gtabbtn" role="tab" id="gt-${id}" data-gtab="${id}" aria-selected="${sel}" ${shown ? `aria-controls="gp-${id}"` : ""} tabindex="${sel ? 0 : -1}">
+        <span class="gtt">${g && isLive(g) ? `<i class="gdot" aria-hidden="true"></i>` : ""}${esc(t)}</span><span class="gts">${esc(s)}</span></button>
+      <button class="gtx" data-gtabclose="${id}" aria-label="Close ${esc(t)}">×</button></div>`;
+  }
+  function barHtml() {
+    const cap = paneCap();
+    const lay = cap > 1 ? `<div class="glayout" role="group" aria-label="Panes on screen"><span class="glab">Panes</span>${[1, 2, 3, 4].filter(n => n <= cap).map(n =>
+      `<button class="fbtn ${effN() === n ? "active" : ""}" data-glayout="${n}" aria-pressed="${effN() === n}" aria-label="${n} pane${n > 1 ? "s" : ""}">${n}</button>`).join("")}</div>` : "";
+    return `<button class="fbtn gback" data-gboard aria-label="Back to the board">‹ Board</button>
+      <div class="gtabstrip" role="tablist" aria-label="Open games">${tabs.map(tabHtml).join("")}</div>${lay}`;
+  }
+  function pickerHtml(i, id) {
+    const open = tabs.map(t => { const g = byId(t); return `<option value="${t}" ${t === id ? "selected" : ""}>${esc(g ? tabLabel(g)[0] : t)}</option>`; }).join("");
+    const rest = games.filter(g => !tabs.includes(g.id)).sort((a, b) => timeKey(a).localeCompare(timeKey(b)))
+      .map(g => `<option value="${esc(g.id)}">${esc(tabLabel(g)[0])}</option>`).join("");
+    return `<select class="gpsel" data-gpick="${i}" aria-label="Game shown in pane ${i + 1}">${id ? "" : `<option value="" selected>Pick a game</option>`}
+      <optgroup label="Open games">${open}</optgroup>${rest ? `<optgroup label="Other games">${rest}</optgroup>` : ""}</select>`;
+  }
+  function paneShell(i, id, many) {
+    const g = id && byId(id);
+    return `<section class="gpane ${many && i === fpe() ? "focus" : ""}" data-pane="${i}" ${id ? `data-gid="${id}" id="gp-${id}" role="tabpanel" aria-labelledby="gt-${id}"` : `role="region" aria-label="Empty pane"`}>
+      ${many ? `<div class="gphead">${pickerHtml(i, id)}${id ? `<button class="gtx" data-gtabclose="${id}" aria-label="Close ${esc(g ? tabLabel(g)[0] : id)}">×</button>` : ""}</div>` : ""}
+      <div class="gpbody">${id ? "" : `<div class="empty">Pick a game from the list above.</div>`}</div></section>`;
+  }
+  function viewEl() {
+    let el = $("gview");
+    if (el) return el;
+    el = document.createElement("div");
+    el.id = "gview"; el.className = "gview"; el.hidden = true;
+    el.innerHTML = `<div class="gtopbar" id="gbarview"></div><div class="gpanes" id="gpanes"></div>`;
+    document.body.appendChild(el);
+    el.addEventListener("click", onViewClick);
+    el.addEventListener("change", e => { const s = e.target.closest("[data-gpick]"); if (s) assignPane(Number(s.dataset.gpick), s.value); });
+    el.addEventListener("keydown", onTabKey);
+    return el;
+  }
+  function onViewClick(e) {
+    const t = e.target;
+    if (t.closest("[data-gboard]")) { leaveGames(); return; }
+    const x = t.closest("[data-gtabclose]"); if (x) { closeTab(x.dataset.gtabclose); return; }
+    const tb = t.closest("[data-gtab]"); if (tb) { activate(tb.dataset.gtab); return; }
+    const ly = t.closest("[data-glayout]");
+    if (ly) { setLayout(Number(ly.dataset.glayout)); const b = document.querySelector(`[data-glayout="${effN()}"]`); if (b) b.focus({ preventScroll: true }); return; }
+    const pane = t.closest("[data-pane]");
+    if (pane) setFocus(Number(pane.dataset.pane));
+    const id = pane && pane.dataset.gid;
+    if (!id) return;
+    const sub = t.closest("[data-gsub]");
+    if (sub) { gstate(id).sub = sub.dataset.gsub; paneUpdate(id, true); syncHash(); return; }
+    const pt = t.closest("[data-pteam]"); if (pt) { gstate(id).pteam = pt.dataset.pteam; paneUpdate(id, true); syncHash(); return; }
+    if (t.closest("[data-gretry]")) loadGame(id);
+  }
+  function onTabKey(e) {
+    const tb = e.target.closest && e.target.closest('[role="tab"]');
+    if (!tb || e.altKey || e.ctrlKey || e.metaKey) return;
+    const i = tabs.indexOf(tb.dataset.gtab);
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    activate(tabs[(to + tabs.length) % tabs.length]);
+  }
+  function updateBar() {
+    const bar = $("gbarview"); if (!bar) return;
+    bar.innerHTML = barHtml();
+  }
+  function markPanes() {
+    document.querySelectorAll("#gpanes .gpane").forEach(el => el.classList.toggle("focus", effN() > 1 && Number(el.dataset.pane) === fpe()));
+  }
+  function renderView() {
+    const el = viewEl();
+    el.hidden = false;
+    const memo = captureScroll();
+    const n = effN(), many = n > 1;
+    const wrap = $("gpanes");
+    wrap.className = `gpanes n${n}`;
+    wrap.innerHTML = shownIds().map((id, i) => paneShell(many ? i : fp, id, many)).join("");
+    for (const k of Object.keys(paneHtmlCache)) delete paneHtmlCache[k];
+    updateBar();
+    shownIds().forEach(id => { if (id) { paneUpdate(id, true); ensureLoaded(id); } });
+    restoreScroll(memo);
+    document.title = tabTitle();
+  }
+  const baseTitle = document.title;
+  function tabTitle() {
+    const g = byId(focusId() || "");
+    return mode === "games" && g ? `${(g.away || {}).abbr || ""} ${g.neutral ? "vs" : "@"} ${(g.home || {}).abbr || ""} · ${baseTitle}` : baseTitle;
+  }
+  function captureScroll() {
+    const out = {};
+    document.querySelectorAll("#gpanes .gpane[data-gid]").forEach(p => {
+      const b = p.querySelector(".gbody");
+      out[p.dataset.gid] = { top: b ? b.scrollTop : 0, left: [...p.querySelectorAll(".pscroll")].map(s => s.scrollLeft) };
+    });
+    return out;
+  }
+  function restoreScroll(memo) {
+    document.querySelectorAll("#gpanes .gpane[data-gid]").forEach(p => {
+      const m = memo[p.dataset.gid]; if (!m) return;
+      const b = p.querySelector(".gbody"); if (b) b.scrollTop = m.top;
+      p.querySelectorAll(".pscroll").forEach((s, i) => { s.scrollLeft = m.left[i] || 0; });
+    });
+  }
+  function paneUpdate(id, force) {
+    const pane = document.getElementById("gp-" + id);
+    if (!pane) return;
+    const host = pane.querySelector(".gpbody");
+    const html = sheetHtml(id);
+    if (!force && paneHtmlCache[id] === html) return;
+    paneHtmlCache[id] = html;
+    const memo = captureScroll();
+    const ae = document.activeElement;
+    const keep = ae && host.contains(ae) ? (ae.hasAttribute("data-gsub") ? `[data-gsub="${ae.dataset.gsub}"]` : ae.hasAttribute("data-pteam") ? `[data-pteam="${ae.dataset.pteam}"]` : "") : "";
+    host.innerHTML = html;
+    restoreScroll(memo);
+    if (keep) { const b = host.querySelector(keep); if (b) b.focus({ preventScroll: true }); }
+  }
+  function refreshLabels() {
+    document.querySelectorAll("#gbarview [data-gtab]").forEach(b => {
+      const g = byId(b.dataset.gtab); if (!g) return;
+      const [t, s] = tabLabel(g);
+      const spans = b.querySelectorAll("span");
+      if (spans[0] && spans[0].textContent !== t) spans[0].textContent = t;
+      if (spans[1] && spans[1].textContent !== s) spans[1].textContent = s;
+    });
+  }
   async function loadGame(id) {
-    if (!sheet || sheet.id !== id) return;
-    sheet.loading = true; renderGame();
+    const s = gstate(id);
+    if (s.loading || liveStatus.fromFile) return;
+    s.loading = true; paneUpdate(id);
     try {
       const res = await fetch("/api/game?id=" + id, { cache: "no-store" });
       const data = await res.json();
       if (!data.ok) throw new Error(data.error || "game failed");
-      if (sheet && sheet.id === id) { sheet.data = data; sheet.error = null; }
+      s.data = data; s.error = null; s.at = Date.now();
     } catch (err) {
-      if (sheet && sheet.id === id) sheet.error = String(err.message || err);
+      s.error = String(err.message || err);
     }
-    if (sheet && sheet.id === id) { sheet.loading = false; renderGame(); }
+    s.loading = false;
+    paneUpdate(id);
   }
-  function openGame(id, fromBoard, prevHash) {
-    if (sheet && sheet.id === id) return;
-    sheet = { id, tab: "scoring", data: null, error: null, loading: false, fromBoard, prevHash };
-    document.body.classList.add("gopen");
-    const g = games.find(x => x.id === id);
-    if (g && started(g) && !liveStatus.fromFile) loadGame(id); else renderGame();
+  // Only games on screen load; a hidden tab keeps what it last had until it comes back.
+  function ensureLoaded(id) {
+    const g = byId(id), s = gstate(id);
+    if (!g || !started(g) || s.loading) return;
+    if (!s.data || (isLive(g) && Date.now() - (s.at || 0) > GAME_POLL_MS) || (isFinal(g) && s.data.state !== "post")) loadGame(id);
   }
-  function closeGame() {
-    sheet = null;
-    document.body.classList.remove("gopen");
-    const el = $("gsheet"); if (el) el.hidden = true;
-  }
-  function dismissGame() {
-    if (sheet && sheet.fromBoard) { history.back(); return; }   // hashchange closes it
-    history.replaceState(null, "", location.pathname + location.search);
-    closeGame();
+  function pollGames() {
+    if (mode !== "games") return;
+    refreshLabels();
+    shownIds().forEach(id => { if (!id) return; paneUpdate(id); ensureLoaded(id); });
+    document.title = tabTitle();
   }
   function winprobSvg(wp, a, h) {
     const pts = (wp && wp.points) || [];
@@ -311,27 +628,49 @@
         <polyline points="${pts.map((v, i) => `${x(i)},${y(v)}`).join(" ")}" class="wline"/>
       </svg>${labels}</div><div class="wpaxis"><span>${esc(a.abbr)} ↓</span><span>${esc(h.abbr)} ↑</span></div></div>`;
   }
-  function gameBody(g, d) {
+  // One table per stat category: the player column stays put while the stat columns scroll sideways.
+  function playersHtml(g, d, s) {
+    const a = g.away || {}, h = g.home || {};
+    const pb = d.playerBox;
+    if (!pb || !pb.ready) return `<div class="empty">Player stats are not available yet.</div>`;
+    const side = s.pteam === "home" ? "home" : "away", team = side === "home" ? h : a;
+    const sw = `<div class="pteam" role="group" aria-label="Team">${[["away", a], ["home", h]].map(([k, t]) =>
+      `<button class="fbtn ${side === k ? "active" : ""}" data-pteam="${k}" aria-pressed="${side === k}">${esc(t.name || t.abbr)}</button>`).join("")}</div>`;
+    const cats = pb[side] || [];
+    if (!cats.length) return sw + `<div class="empty">Player stats are not available yet.</div>`;
+    return sw + cats.map(c => {
+      const head = c.labels.map((l, i) => `<th scope="col" ${c.long[i] ? `abbr="${esc(c.long[i])}" title="${esc(c.long[i])}"` : ""}>${esc(l)}</th>`).join("");
+      const rows = c.rows.map(r => `<tr><th scope="row" class="pname">${r.no ? `<span class="pno">${esc(r.no)}</span>` : ""}${esc(r.name)}${r.pos ? `<span class="ppos">${esc(r.pos)}</span>` : ""}</th>${c.labels.map((_, i) => `<td>${esc(r.stats[i])}</td>`).join("")}</tr>`).join("");
+      const tot = (c.totals || []).length ? `<tr class="ptot"><th scope="row" class="pname">Team</th>${c.labels.map((_, i) => `<td>${esc(c.totals[i])}</td>`).join("")}</tr>` : "";
+      const key = c.labels.map((l, i) => c.long[i] ? `<dt>${esc(l)}</dt><dd>${esc(c.long[i])}</dd>` : "").join("");
+      return `<section class="pcat"><h3>${esc(c.title)} · ${esc(team.abbr || team.name)}</h3>
+        <div class="pscroll" tabindex="0" role="region" aria-label="${esc(c.title)} stats, ${esc(team.name || team.abbr)}"><table class="ptab"><thead><tr><th scope="col" class="pname">Player</th>${head}</tr></thead><tbody>${rows}${tot}</tbody></table></div>
+        ${key ? `<details class="pkey"><summary>Column key</summary><dl>${key}</dl></details>` : ""}</section>`;
+    }).join("");
+  }
+  function gameBody(g, d, s) {
     const a = g.away || {}, h = g.home || {};
     const nothing = `<div class="empty">Nothing yet.</div>`;
     const newestFirst = list => isLive(g) ? list.slice().reverse() : list;   // live: latest on top
-    if (sheet.tab === "scoring") {
+    if (s.sub === "scoring") {
       const rows = newestFirst(d.scoring || []).map(p => `<div class="gplay">
         <div class="gq">Q${esc(p.period)} ${esc(p.clock)}<b>${esc(p.team)}</b></div>
         <div class="gtxt"><b>${esc(p.type)}</b> ${esc(p.text)}</div>
         <div class="gsc">${esc(a.abbr)} ${esc(p.away)} – ${esc(h.abbr)} ${esc(p.home)}</div></div>`).join("");
       return rows || nothing;
     }
-    if (sheet.tab === "box") {
-      if (!(d.box || []).length) return nothing;
+    const allBtn = d.playerBox && d.playerBox.ready ? `<button class="abtn gall" data-gsub="players">All player stats ›</button>` : "";
+    if (s.sub === "box") {
+      if (!(d.box || []).length) return nothing + allBtn;
       return `<table class="gbox"><thead><tr><th></th><th>${esc(a.abbr)}</th><th>${esc(h.abbr)}</th></tr></thead><tbody>
-        ${d.box.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join("")}</tbody></table>`;
+        ${d.box.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join("")}</tbody></table>${allBtn}`;
     }
-    if (sheet.tab === "leaders") {
+    if (s.sub === "players") return playersHtml(g, d, s);
+    if (s.sub === "leaders") {
       const col = (t, list) => `<div class="glead"><h3>${esc(t.name || t.abbr)}</h3>${(list || []).map(l =>
         `<div class="gl"><span>${esc(l.cat)}</span><b>${esc(l.name)}</b><div class="juice">${esc(l.line)}</div></div>`).join("") || nothing}</div>`;
       const L = d.leaders || {};
-      return `<div class="gleads">${col(a, L.away)}${col(h, L.home)}</div>`;
+      return `<div class="gleads">${col(a, L.away)}${col(h, L.home)}</div>${allBtn}`;
     }
     const drives = newestFirst(d.drives || []);
     const cur = d.current && isLive(g) ? [Object.assign({ now: true }, d.current)] : [];
@@ -340,47 +679,53 @@
       <div class="gtxt"><b>${r.now ? "On the field" : esc(r.result)}</b> · from ${esc(r.start)}<div class="juice">${esc(r.desc)}</div></div></div>`).join("");
     return winprobSvg(d.winprob, a, h) + (rows || nothing);
   }
-  function renderGame() {
-    let el = $("gsheet");
-    if (!el) {
-      el = document.createElement("div");
-      el.id = "gsheet"; el.className = "gsheet";
-      document.body.appendChild(el);
-      el.addEventListener("click", e => {
-        if (e.target === el || e.target.closest("[data-gclose]")) { dismissGame(); return; }
-        const t = e.target.closest("[data-gtab]");
-        if (t && sheet) { sheet.tab = t.dataset.gtab; renderGame(); const b = el.querySelector(".gbody"); if (b) b.scrollTop = 0; return; }
-        if (e.target.closest("[data-gretry]") && sheet) loadGame(sheet.id);
-      });
-    }
-    if (!sheet) { el.hidden = true; return; }
-    el.hidden = false;
-    const g = games.find(x => x.id === sheet.id);
-    const panel = body => `<div class="gpanel" role="dialog" aria-modal="true" aria-label="Game detail">
-      <button class="gx" data-gclose aria-label="Close">×</button>${body}</div>`;
-    if (!g) { el.innerHTML = panel(`<div class="empty">That game isn't on this week's board.</div>`); return; }
-    const a = g.away || {}, h = g.home || {}, d = sheet.data;
+  // The whole sheet for one game: score head, section buttons, scrolling body.
+  function sheetHtml(id) {
+    const g = byId(id), s = gstate(id);
+    if (!g) return `<div class="gbody"><div class="empty">That game isn't on this week's board.</div></div>`;
+    const a = g.away || {}, h = g.home || {}, d = s.data;
     const ls = (d && d.linescores) || {};
     const n = Math.max((ls.away || []).length, (ls.home || []).length);
     const qs = Array.from({ length: n }, (_, i) => i < 4 ? `Q${i + 1}` : (n > 5 ? `${i - 3}OT` : "OT"));
     const line = n ? `<table class="glines"><thead><tr><th></th>${qs.map(q => `<th>${q}</th>`).join("")}<th>T</th></tr></thead><tbody>
-      ${[[a, ls.away], [h, ls.home]].map(([t, s]) => `<tr><td>${esc(t.abbr)}</td>${qs.map((_, i) => `<td>${esc((s || [])[i] ?? "")}</td>`).join("")}<td><b>${esc(t.score || 0)}</b></td></tr>`).join("")}</tbody></table>` : "";
+      ${[[a, ls.away], [h, ls.home]].map(([t, v]) => `<tr><td>${esc(t.abbr)}</td>${qs.map((_, i) => `<td>${esc((v || [])[i] ?? "")}</td>`).join("")}<td><b>${esc(t.score || 0)}</b></td></tr>`).join("")}</tbody></table>` : "";
     const head = `<div class="ghead">
       <div class="gteams"><span>${rank(a)}${esc(a.name || a.abbr)} <b>${started(g) ? esc(a.score || 0) : ""}</b></span>
         <span>${rank(h)}${esc(h.name || h.abbr)} <b>${started(g) ? esc(h.score || 0) : ""}</b></span></div>
       <div class="gstat"><span class="livepill ${isFinal(g) ? "final" : isLive(g) ? "on" : ""}">${isFinal(g) ? "FINAL" : isLive(g) ? "LIVE" : "PRE"}</span>${isFinal(g) ? "" : esc(liveStatusText(g, isLive(g)) || fmtKick(g))}</div>${line}</div>`;
-    if (!started(g)) { el.innerHTML = panel(head + `<div class="empty">Game detail opens at kickoff (${esc(fmtKick(g))}).</div>`); return; }
-    const tabs = [["scoring", "Scoring"], ["box", "Box"], ["leaders", "Leaders"], ["drives", "Drives"]];
-    const nav = `<div class="rowscroll gtabs">${tabs.map(([id, label]) => `<button class="fbtn ${sheet.tab === id ? "active" : ""}" data-gtab="${id}">${label}</button>`).join("")}</div>`;
+    if (!started(g)) {
+      const where = [g.venue, [g.city, g.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ");
+      return head + `<div class="gbody"><div class="empty">Game detail opens at kickoff (${esc(fmtKick(g))}).${where ? `<br />${esc(where)}` : ""}</div></div>`;
+    }
+    const tabsDef = [["scoring", "Scoring"], ["box", "Box"], ["players", "Players"], ["leaders", "Leaders"], ["drives", "Drives"]];
+    const nav = `<div class="gsubs" role="group" aria-label="Game sections">${tabsDef.map(([k, label]) => `<button class="fbtn ${s.sub === k ? "active" : ""}" data-gsub="${k}" aria-pressed="${s.sub === k}">${label}</button>`).join("")}</div>`;
     let body;
-    if (d) body = gameBody(g, d);
-    else if (sheet.error) body = `<div class="empty">Couldn't load game detail. <button class="abtn" data-gretry>Retry</button></div>`;
+    if (d) body = gameBody(g, d, s);
+    else if (s.error) body = `<div class="empty">Couldn't load game detail. <button class="abtn" data-gretry>Retry</button></div>`;
     else body = `<div class="empty">Loading…</div>`;
-    const scroll = el.querySelector(".gbody"), top = scroll ? scroll.scrollTop : 0;
-    el.innerHTML = panel(head + nav + `<div class="gbody">${body}</div>`);
-    const fresh = el.querySelector(".gbody"); if (fresh && sheet.data) fresh.scrollTop = top;   // live refresh keeps place
+    return head + nav + `<div class="gbody">${body}</div>`;
   }
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && sheet) dismissGame(); });
+  // Board strip: the open games, one click from the board.
+  function renderGbar() {
+    const el = $("gbar"); if (!el) return;
+    el.hidden = !tabs.length;
+    el.innerHTML = tabs.length ? `<span class="glab">Open games</span>${tabs.map(id => {
+      const g = byId(id), t = g ? tabLabel(g)[0] : id;
+      return `<span class="gchip"><button class="fbtn" data-open="${id}">${esc(t)}</button><button class="gtx" data-gtabclose="${id}" aria-label="Close ${esc(t)}">×</button></span>`;
+    }).join("")}` : "";
+  }
+  document.addEventListener("keydown", e => {
+    if (mode !== "games" || e.metaKey) return;
+    const typing = e.target && e.target.closest && e.target.closest("input, textarea, select, [contenteditable]");
+    if (e.key === "Escape" && !typing && !e.defaultPrevented) { e.preventDefault(); leaveGames(); return; }
+    if (e.ctrlKey && e.key === "Tab") { e.preventDefault(); cycle(e.shiftKey ? -1 : 1); return; }
+    if (!e.altKey) return;
+    if (e.code === "BracketRight") { e.preventDefault(); cycle(1); }
+    else if (e.code === "BracketLeft") { e.preventDefault(); cycle(-1); }
+    else if (e.code === "KeyW") { e.preventDefault(); const f = focusId(); if (f) closeTab(f); }
+    else if (/^Digit[1-4]$/.test(e.code)) { e.preventDefault(); setLayout(Number(e.code.slice(5))); }
+  });
+  window.addEventListener("resize", () => { if (mode === "games") { normalize(); renderView(); } });
   function toggleStar(id) {
     if (stars.has(id)) stars.delete(id); else stars.add(id);
     localStorage.setItem(STAR_KEY, JSON.stringify([...stars]));
@@ -428,7 +773,7 @@
   // dropping it would misalign every started card against every pre-kick one.
   function implCell(v, hide) {
     if (v == null || hide) return `<div class="impl"></div>`;
-    return `<div class="impl" title="Implied score from spread + total (ESPN/DK snapshot), not points"><span class="proj">proj</span>${v}</div>`;
+    return `<div class="impl"><span class="proj">proj</span>${v}</div>`;
   }
   function liveStatusText(g, live) {
     const st = g.statusDetail || g.statusShort || "";
@@ -465,7 +810,7 @@
         ${sit.text || sit.lastPlay ? `<div class="sit">${sit.isRedZone?"🔴 RZ · ":""}${esc(sit.text||"")}${sit.lastPlay?" · "+esc(sit.lastPlay):""}</div>`:""}
       </div>`;
     }
-    return `<article class="card ${live?"is-live":""} ${done?"is-final":""}">
+    return `<article class="card ${live?"is-live":""} ${done?"is-final":""}" data-gid="${esc(g.id)}" tabindex="0" aria-label="${esc(`${a.name||"TBD"} ${g.neutral?"vs":"at"} ${h.name||"TBD"}`)}">
       <div class="meta">
         <span>${esc(clockLabel(g))}${conf?" · "+conf:""}</span>
         <span><span class="tv">${tv}</span><button class="star ${on?"on":""}" data-star="${esc(g.id)}">${on?"★":"☆"}</button></span>
@@ -501,7 +846,7 @@
         <div class="od"><div class="lab">Moneyline</div><div class="big">${esc(h.abbr||"H")} ${esc(juice(o.home_ml))}</div><div class="juice">${esc(a.abbr||"A")} ${esc(juice(o.away_ml))}</div></div>
       </div>
       <div class="actions">
-        ${showScore ? `<a class="abtn" href="#game/${esc(g.id)}">Game</a>` : ""}
+        <button class="abtn" data-open="${esc(g.id)}">Open game</button>
         <button class="abtn" data-copy="${esc(g.id)}">Copy post</button>
         <a class="abtn" href="${mapsUrl(g)}" target="_blank" rel="noopener">Maps</a>
         ${/^https:\/\//.test(g.gamecast||"")?`<a class="abtn" href="${esc(g.gamecast)}" target="_blank" rel="noopener">ESPN</a>`:`<span class="abtn">ESPN</span>`}
@@ -525,7 +870,7 @@
       const score = (isLive(g)||isFinal(g)) ? `${a.score||0}–${h.score||0}` : "";
       return `<tr>
         <td class="nw">${esc(kick)}<div class="juice">${esc((g.networks||[]).join("/"))}</div></td>
-        <td>${started(g)?`<a class="glink" href="#game/${esc(g.id)}">`:""}<b>${esc(a.abbr||"")}</b> ${g.neutral?"vs":"@"} <b>${esc(h.abbr||"")}</b> ${esc(score)}${started(g)?" ›</a>":""}<div class="juice">${esc([g.city,g.state].filter(Boolean).join(", "))}${g.rivalry?` · 🏆 ${esc(g.rivalry)}`:""}</div></td>
+        <td><a class="glink" href="#game/${esc(g.id)}"><b>${esc(a.abbr||"")}</b> ${g.neutral?"vs":"@"} <b>${esc(h.abbr||"")}</b> ${esc(score)} ›</a><div class="juice">${esc([g.city,g.state].filter(Boolean).join(", "))}${g.rivalry?` · 🏆 ${esc(g.rivalry)}`:""}</div></td>
         <td>${esc(o.details||"—")}<div class="juice">${started(g) ? `${math.coverState||""} ${math.coverBy!=null?math.coverBy:""}` : openSp}</div></td>
         <td>${o.total!=null?o.total:"—"}<div class="juice">${started(g) && math.total!=null?`${math.combined} pts · ${math.overNeed} to over`:""}</div></td>
         ${showProj ? `<td class="nw">${(started(g) || impl.away==null) ? "—" : `${impl.away}–${impl.home}`}</td>` : ""}
@@ -564,7 +909,7 @@
         bits.push(`total ${o.total??"—"}`);
         if (g.temp != null) bits.push(`${Math.round(g.temp)}°`);
         bits.push(`${g.city}, ${g.state}`);
-        const tag = started(g) ? `a href="#game/${esc(g.id)}"` : "div";
+        const tag = `a href="#game/${esc(g.id)}"`;
         return `<${tag} class="deskcard"><div class="t">${esc(g.shortName)} · ${esc(o.details||"")}</div>
           <div class="d">${esc(bits.filter(Boolean).join(" · "))}</div></${tag.split(" ")[0]}>`;
       }).join(""):`<div class="empty">No 28-point spreads in this filter.</div>`}
@@ -598,7 +943,7 @@
     if (rivals.length) {
       html += `<h2>Rivalry desk · ${rivals.length}</h2><div class="desk-grid">`;
       rivals.slice(0, RIVAL_DESK_MAX).forEach(g => {
-        const tag = started(g) ? `a href="#game/${esc(g.id)}"` : "div";
+        const tag = `a href="#game/${esc(g.id)}"`;
         const score = started(g) ? ` ${esc(g.away&&g.away.score||0)}–${esc(g.home&&g.home.score||0)} ›` : "";
         const state = isFinal(g) ? "FINAL" : isLive(g) ? liveStatusText(g, true) : fmtKick(g);
         const bits = [g.trophy, state, (g.networks||[]).join("/")].filter(Boolean);
@@ -714,10 +1059,21 @@
     pills();
   };
   document.addEventListener("click", e => {
+    if (e.target.closest("#gview")) return;
+    const x = e.target.closest("[data-gtabclose]"); if (x) { closeTab(x.dataset.gtabclose); return; }
+    const op = e.target.closest("[data-open]"); if (op) { e.preventDefault(); openGame(op.dataset.open, true); return; }
+    const lk = e.target.closest('a[href^="#game/"]');
+    if (lk) { e.preventDefault(); openGame(lk.getAttribute("href").slice(6), true); return; }
     if (e.target.closest("[data-reset]")) { resetFilters(); return; }
     if (e.target.closest("[data-rivalry]")) { rivalryOnly = true; pills(); render(); window.scrollTo(0, 0); return; }
     const s=e.target.closest("[data-star]"); if(s){ toggleStar(s.dataset.star); return; }
-    const c=e.target.closest("[data-copy]"); if(c){ const g=games.find(x=>x.id===c.dataset.copy); if(g) copyText(blurb(g), c); }
+    const c=e.target.closest("[data-copy]"); if(c){ const g=games.find(x=>x.id===c.dataset.copy); if(g) copyText(blurb(g), c); return; }
+    const cd = e.target.closest("article.card[data-gid]");
+    if (cd && !e.target.closest("a, button, select, input, label") && !String(window.getSelection()).trim()) openGame(cd.dataset.gid, true);
+  });
+  document.addEventListener("keydown", e => {
+    const cd = e.target.closest && e.target.closest("article.card[data-gid]");
+    if (cd && cd === e.target && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openGame(cd.dataset.gid, true); }
   });
   if (DATA.week_label && $("kicker")) $("kicker").textContent = DATA.week_label;
   // PWA: UI shell cached by sw.js; live data is never served from cache.
@@ -734,11 +1090,11 @@
   // In the iOS app, same-host footer links would replace the board in the web view (and its tabs stop working there); _blank hands them to Safari.
   if (window.cfbNative) document.querySelectorAll('footer a[href^="/"]').forEach(a => { a.target = "_blank"; a.rel = "noopener"; });
   function applyHash(e) {
-    const gid = gameHash(location.hash);
-    // e: reached by navigation, so Back closes it. Back to the hash it was opened from
-    // only closes the sheet; re-applying filters would scroll the board to the top.
-    if (gid) { openGame(gid, !!e, e && e.oldURL ? new URL(e.oldURL).hash : ""); return; }
-    if (sheet) { const back = location.hash === sheet.prevHash; closeGame(); if (back) return; }
+    // e: reached by navigation, so Back closes the game view. Back to the hash it was opened from
+    // only closes it; re-applying filters would scroll the board to the top.
+    const gp = parseGameHash(location.hash);
+    if (gp) { applyGameHash(gp, e); return; }
+    if (mode === "games") { const back = location.hash === prevHash; fromBoard = false; showBoard(); if (back) return; }
     const f = hashFilters(location.hash);
     if (!f.known) return;
     liveOnly = f.liveOnly; starredOnly = f.starredOnly; view = f.view;
@@ -750,7 +1106,9 @@
     else window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", applyHash);
+  restoreTabs();
   applyHash();
+  renderGbar();
   pills(); render();
   pollLive();
   setInterval(pollLive, 30000);

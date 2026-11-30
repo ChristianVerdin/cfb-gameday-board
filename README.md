@@ -58,8 +58,12 @@ It is separate code (`nflcore/`, `api/nfl/`, `nfl/`, `scripts/nfl/`, checks in `
 - Live mode: score, clock, down and distance, last play, and whether each side
   is covering the posted spread and total, polled every 30 s. A Live desk groups
   the games in progress.
-- Game sheet: tap Game on a live or final card for the scoring summary, team box,
-  leaders, drives, and win probability. It never carries odds.
+- Game view: click any card (or its Open game button) to open the game as a full page, not an
+  overlay: scoring, team box, every player's stats by category (Players), leaders, drives and win
+  probability. It never carries odds. Each opened game becomes a tab (up to 8, kept across
+  reloads); the Panes control splits the screen into 1 to 4 games on wide windows. Esc returns to
+  the board, which keeps its scroll, filters and search. Ctrl+Tab or Alt+[ and Alt+] switch tabs,
+  Alt+W closes one, Alt+1 to Alt+4 set the panes.
 
 ## In the app
 
