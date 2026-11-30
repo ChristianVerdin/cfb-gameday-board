@@ -714,3 +714,19 @@ def test_players_synthetic(check):
     broken["boxscore"]["players"][1] = {"team": broken["boxscore"]["players"][1]["team"], "statistics": [None, {"name": "receiving", "athletes": [{"athlete": None, "stats": None}]}]}
     check("malformed team does not raise", norm_summary(broken)["players"]["home"], EMPTY_SIDE)
     check("players from direct call", _players({}, {}), EMPTY_PLAYERS)
+
+
+def test_playoff_ot_clock(check):
+    from nflcore.gamesheet import _t_elapsed
+    check("regular OT start", _t_elapsed(5, "10:00", 2), 3600)
+    check("regular OT mid", _t_elapsed(5, "5:00", 2), 3900)
+    check("no season type keeps 10:00 OT", _t_elapsed(5, "5:00"), 3900)
+    check("playoff OT start", _t_elapsed(5, "15:00", 3), 3600)
+    check("playoff OT 5 min in", _t_elapsed(5, "10:00", 3), 3900)
+    check("playoff OT end", _t_elapsed(5, "0:00", 3), 4500)
+    check("playoff second OT starts after the first", _t_elapsed(6, "15:00", 3), 4500)
+    s = copy.deepcopy(check.fixture(OT))
+    s["header"]["season"]["type"] = 3
+    pts = norm_summary(s)["winprob"]["points"]
+    check.true("playoff OT points sorted", [p["t"] for p in pts] == sorted(p["t"] for p in pts))
+    check.true("playoff OT points stay inside 15:00 OT", max(p["t"] for p in pts) <= 4500)
