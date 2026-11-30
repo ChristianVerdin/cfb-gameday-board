@@ -164,7 +164,8 @@ body.ns-open { overflow: hidden; }
 .ns-at { table-layout: auto; width: max-content; min-width: 100%; }
 .ns-at th, .ns-at td { padding-right: 2px; }
 .ns-at .ns-n { width: auto; min-width: 38px; padding-left: 10px; }
-.ns-at thead th { cursor: help; }
+.ns-legend { margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 11px; line-height: 1.5; color: var(--dim, #6e7c94); }
+.ns-legend b { color: var(--muted, #9aa8bf); font-weight: 800; margin-right: 3px; }
 .ns-at .ns-pn { position: sticky; left: 0; z-index: 1; min-width: 118px; max-width: 150px; background: var(--bg2, #111a2c); box-shadow: 1px 0 0 var(--line, #2a3a5a); }
 .ns-at .ns-pn > span { display: inline-block; max-width: 96px; vertical-align: bottom; overflow: hidden; text-overflow: ellipsis; }
 .ns-at .ns-pos { margin-left: 6px; }
