@@ -121,7 +121,7 @@ final class WebContainer: NSObject, ObservableObject {
     /// Command-F: put the cursor in the board's search box.
     func focusSearch() {
         webView.becomeFirstResponder()
-        webView.evaluateJavaScript("(function(){var q=document.getElementById('q');if(q){window.scrollTo(0,0);q.focus();q.select();}})()",
+        webView.evaluateJavaScript("(function(){if(window.cfbFindGame){window.cfbFindGame();return;}var q=document.getElementById('q');if(q){window.scrollTo(0,0);q.focus();q.select();}})()",
                                    completionHandler: nil)
     }
 

@@ -439,6 +439,86 @@ def pull_summary(game_id: str) -> dict:
     all_4xx = all(isinstance(c, int) and 400 <= c < 500 for c in statuses)
     raise UpstreamError(f"summary unavailable: {last}", statuses[-1] if all_4xx else None)
 
+BOX_KEYS = (("passing", "Passing"), ("rushing", "Rushing"), ("receiving", "Receiving"), ("fumbles", "Fumbles"),
+            ("defensive", "Defense"), ("interceptions", "Interceptions"), ("kickReturns", "Kick Returns"),
+            ("puntReturns", "Punt Returns"), ("kicking", "Kicking"), ("punting", "Punting"))
+BOX_ROWS, BOX_LABELS = 40, 14
+_CTRL = re.compile(r"[\x00-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]+")
+
+
+def clean_text(value, limit: int) -> str:
+    """ESPN display text as a plain single line: control characters out, whitespace folded, length capped."""
+    if isinstance(value, bool) or not isinstance(value, (str, int, float)):
+        return ""
+    s = re.sub(r"\s+", " ", _CTRL.sub(" ", str(value))).strip()
+    return s if len(s) <= limit else s[: limit - 1].rstrip() + "…"
+
+
+def _box_title(key: str, text, team: dict) -> str:
+    known = dict(BOX_KEYS).get(key)
+    if known:
+        return known
+    t = clean_text(text, 40)
+    names = sorted((clean_text(team.get(k), 40) for k in ("displayName", "shortDisplayName", "location", "abbreviation", "name")),
+                   key=len, reverse=True)
+    for n in filter(None, names):
+        if t.lower().startswith(n.lower() + " "):
+            return t[len(n):].strip()
+    return t or clean_text(re.sub(r"([a-z])([A-Z])", r"\1 \2", key), 40).title()
+
+
+def _box_category(cat: dict, team: dict):
+    key = clean_text(cat.get("name"), 40)
+    labels_raw = cat.get("labels") if isinstance(cat.get("labels"), list) else []
+    n = min(len(labels_raw), BOX_LABELS)
+    if not key or not n:
+        return None
+    longs_raw = cat.get("descriptions") if isinstance(cat.get("descriptions"), list) else []
+
+    def cells(raw):
+        raw = raw if isinstance(raw, list) else []
+        return [clean_text(raw[i], 12) if i < len(raw) else "" for i in range(n)]
+
+    rows = []
+    for a in cat.get("athletes") or []:
+        if not isinstance(a, dict) or len(rows) >= BOX_ROWS:
+            continue
+        ath = a.get("athlete") if isinstance(a.get("athlete"), dict) else {}
+        name = clean_text(ath.get("displayName") or ath.get("shortName"), 48)
+        if not name:
+            continue
+        pos = ath.get("position") if isinstance(ath.get("position"), dict) else {}
+        rows.append({"id": clean_text(ath.get("id"), 16), "name": name, "no": clean_text(ath.get("jersey"), 4),
+                     "pos": clean_text(pos.get("abbreviation"), 6), "stats": cells(a.get("stats"))})
+    if not rows:
+        return None
+    totals = cat.get("totals") if isinstance(cat.get("totals"), list) and cat.get("totals") else []
+    return {"key": key, "title": _box_title(key, cat.get("text"), team),
+            "labels": [clean_text(x, 10) for x in labels_raw[:n]],
+            "long": [clean_text(longs_raw[i], 48) if i < len(longs_raw) else "" for i in range(n)],
+            "rows": rows, "totals": cells(totals) if totals else []}
+
+
+def player_box(summary: dict, side_of: dict) -> dict:
+    """Per-team player stat tables from boxscore.players, as ESPN displays them. Never raises."""
+    out = {"ready": False, "away": [], "home": []}
+    try:
+        for entry in ((summary.get("boxscore") or {}).get("players") or []):
+            if not isinstance(entry, dict):
+                continue
+            team = entry.get("team") if isinstance(entry.get("team"), dict) else {}
+            side = side_of.get(str(team.get("id"))) or entry.get("homeAway")
+            if side not in ("away", "home"):
+                continue
+            cats = [c for c in (_box_category(x, team) for x in entry.get("statistics") or [] if isinstance(x, dict)) if c]
+            order = {k: i for i, (k, _) in enumerate(BOX_KEYS)}
+            cats.sort(key=lambda c: order.get(c["key"], len(order)))   # stable: unknown keys stay in ESPN order
+            out[side] = cats
+        out["ready"] = bool(out["away"] or out["home"])
+    except Exception:
+        return {"ready": False, "away": [], "home": []}
+    return out
+
 
 def game_payload(summary: dict) -> dict:
     """Trim ESPN's ~450 KB game summary to what the game sheet renders.
@@ -529,6 +609,7 @@ def game_payload(summary: dict) -> dict:
         "drives": drives,
         "current": current,
         "winprob": {"points": points, "quarters": quarters},
+        "playerBox": player_box(summary, side_of),
     }
 
 

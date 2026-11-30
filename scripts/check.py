@@ -208,16 +208,23 @@ console.log(JSON.stringify(out));
                                    [False, False, True, "lines"]])
     check("hashFilters rivalry", got[-1], [[True, True, "cards"], [True, True, "cards"], [False, True, "cards"],
                                            [False, True, "cards"]])
-    one = [re.search(rf"\n  function {n}\(.*?\n", src) for n in ("esc", "gameHash")]
-    if not all(one):
-        FAILS.append("could not extract esc/gameHash from app.js")
+    esc_fn = re.search(r"\n  function esc\(.*?\n", src)
+    ph = re.search(r"\n  function parseGameHash\(.*?\n  }\n", src, re.S)
+    gid = re.search(r"\n  const GID = .*?\n", src)
+    if not (esc_fn and ph and gid):
+        FAILS.append("could not extract esc/parseGameHash from app.js")
     else:
-        js = "".join(m.group(0) for m in one) + """
-console.log(JSON.stringify([["#game/401858234", "#game/12", "#game/401858234x", "#live", "#game/", ""].map(gameHash),
+        js = esc_fn.group(0) + gid.group(0) + ph.group(0) + """
+const hs = ["#game/401858234", "#game/12", "#game/401858234x", "#live", "#game/", "", "#games/401858234,12,401858235?f=401858235&n=2&p=401858234,401858235&s=players&t=home", "#games/", "#games/401858234?x"];
+console.log(JSON.stringify([hs.map(parseGameHash),
                             esc('<img src=x onerror="a">&\\''), esc(null)]));"""
         res = subprocess.run([node, "-e", js], capture_output=True, text=True)
         got = json.loads(res.stdout) if res.returncode == 0 else None
-        check("gameHash", got and got[0], ["401858234", None, None, None, None, None])
+        check("parseGameHash", got and got[0], [
+            {"single": "401858234"}, None, None, None, None, None,
+            {"ids": ["401858234", "401858235"], "f": "401858235", "n": 2, "p": ["401858234", "401858235"], "s": "players", "t": "home"},
+            {"ids": [], "f": "", "n": 1, "p": [""], "s": "", "t": ""},
+            {"ids": ["401858234"], "f": "", "n": 1, "p": [""], "s": "", "t": ""}])
         check("esc", got and got[1:], ["&lt;img src=x onerror=&quot;a&quot;&gt;&amp;&#39;", ""])
     src_dates = re.search(r"\n  function liveDatesFor\(.*?\n  }\n", src, re.S)
     check("liveDatesFor present", bool(src_dates), True)
@@ -430,6 +437,62 @@ def test_game_payload():
     check("small payload", len(blob) < 20000, True)
     check("id ok", [server.valid_game_id(x) for x in ("401858234", "12345", "40185823412345", "1;ls", "", None)],
           [True, False, False, False, False, False])
+
+
+def test_player_box():
+    import server  # noqa: E402
+    raw = json.loads((ROOT / "scripts/fixtures/summary_players.json").read_text("utf-8"))
+    pb = server.game_payload(raw)["playerBox"]
+    check("playerBox ready", pb["ready"], True)
+    check("playerBox keys", sorted(pb), ["away", "home", "ready"])
+    known = [k for k, _ in server.BOX_KEYS]
+    for side in ("away", "home"):
+        keys = [c["key"] for c in pb[side]]
+        check(f"playerBox {side} known order", keys, [k for k in known if k in keys])
+        check(f"playerBox {side} category keys", all(sorted(c) == ["key", "labels", "long", "rows", "title", "totals"] for c in pb[side]), True)
+        for c in pb[side]:
+            n = len(c["labels"])
+            check(f"playerBox {c['key']} caps", (n <= 14, all(len(x) <= 10 for x in c["labels"]), len(c["long"]) == n,
+                                                 all(len(x) <= 48 for x in c["long"]), len(c["rows"]) <= 40, c["totals"] in ([], c["totals"]) and len(c["totals"]) in (0, n)),
+                  (True,) * 6)
+            check(f"playerBox {c['key']} rows", all(len(r["stats"]) == n and sorted(r) == ["id", "name", "no", "pos", "stats"]
+                                                    and all(len(x) <= 12 for x in r["stats"]) for r in c["rows"]) and bool(c["rows"]), True)
+    check("playerBox titles", [c["title"] for c in pb["away"]][:4], ["Passing", "Rushing", "Receiving", "Fumbles"])
+    check("playerBox away is LSU passing", pb["away"][0]["rows"][0]["name"], "Sam Leavitt")
+    check("playerBox empty category omitted", "kickReturns" in [c["key"] for c in pb["away"]], False)
+    blob = json.dumps(pb).lower()
+    check("no wagering terms in playerBox", [t for t in ("pickcenter", "againstthespread", "spread", "odds", "moneyline", "implied", "overunder") if t in blob], [])
+
+    def box(players, competitors=None):
+        return {"header": {"competitions": [{"competitors": competitors or [{"id": "1", "homeAway": "away"}, {"id": "2", "homeAway": "home"}]}]},
+                "boxscore": {"players": players}}
+    off = {"ready": False, "away": [], "home": []}
+    for name, summary in (("empty", {}), ("players none", {"boxscore": {"players": None}}), ("players str", box("x")),
+                          ("entries junk", box([1, None, "a", {"team": 3}])), ("unknown team", box([{"team": {"id": "9"}, "statistics": [{"name": "passing", "labels": ["A"], "athletes": [{"athlete": {"displayName": "X"}, "stats": ["1"]}]}]}])),
+                          ("no labels", box([{"team": {"id": "1"}, "statistics": [{"name": "passing", "athletes": [{"athlete": {"displayName": "X"}, "stats": ["1"]}]}]}])),
+                          ("no athletes", box([{"team": {"id": "1"}, "statistics": [{"name": "passing", "labels": ["A"], "athletes": []}]}])),
+                          ("statistics junk", box([{"team": {"id": "1"}, "statistics": "nope"}]))):
+        check(f"playerBox malformed: {name}", server.game_payload(summary)["playerBox"], off)
+    athletes = [{"athlete": {"id": i, "displayName": f"P{i}\x00\n  x", "jersey": 12345678, "position": {"abbreviation": "WIDEOUT-LONG"}},
+                 "stats": ["v" * 30, None, {"a": 1}]} for i in range(60)]
+    cats = [{"name": "weird", "text": "LSU Tigers Special Teams", "labels": [f"LONGLABEL{i}" for i in range(20)],
+             "descriptions": ["d" * 80], "totals": ["t" * 30], "athletes": athletes},
+            {"name": "passing", "text": "LSU Passing", "labels": ["C/ATT"], "descriptions": ["Completions/Attempts"], "totals": [],
+             "athletes": [{"athlete": {"displayName": "QB One"}, "stats": ["1/2"]}]}]
+    out = server.game_payload(box([{"team": {"id": "1", "displayName": "LSU Tigers", "abbreviation": "LSU"}, "statistics": cats}]))["playerBox"]
+    check("playerBox ready from one side", (out["ready"], out["home"]), (True, []))
+    check("playerBox known before unknown", [c["key"] for c in out["away"]], ["passing", "weird"])
+    w = out["away"][1]
+    check("playerBox unknown title strips team", w["title"], "Special Teams")
+    check("playerBox label cap", (len(w["labels"]), max(len(x) for x in w["labels"])), (14, 10))
+    check("playerBox long padded and capped", (len(w["long"]), len(w["long"][0]), w["long"][1]), (14, 48, ""))
+    check("playerBox row cap", len(w["rows"]), 40)
+    r = w["rows"][0]
+    check("playerBox cells", (len(r["stats"]), len(r["stats"][0]), r["stats"][1:], r["name"], len(r["no"]), len(r["pos"])), (14, 12, [""] * 13, "P0 x", 4, 6))
+    check("playerBox totals", (len(w["totals"]), len(w["totals"][0]), w["totals"][1]), (14, 12, ""))
+    check("playerBox qb no totals", out["away"][0]["totals"], [])
+    check("playerBox key without team name", server.game_payload(box([{"team": {"id": "1"}, "statistics": [
+        {"name": "specialTeams", "text": "", "labels": ["A"], "athletes": [{"athlete": {"displayName": "Z"}, "stats": ["1"]}]}]}]))["playerBox"]["away"][0]["title"], "Special Teams")
 
 
 def test_hosted_api():
@@ -766,6 +829,14 @@ def test_pwa():
     check("vercel functions", "api/live.py" in (vj.get("functions") or {}), True)
     check("api/game.py exists", (ROOT / "api/game.py").is_file(), True)
     check("vercel game function", "api/game.py" in (vj.get("functions") or {}), True)
+    app = (ROOT / "app.js").read_text("utf-8")
+    html0 = (ROOT / "index.html").read_text("utf-8")
+    check("game view: no overlay dialog", ("aria-modal" in app, 'role="dialog"' in app), (False, False))
+    check("game view: tab roles", all(t in app for t in ('role="tablist"', 'role="tab"', 'role="tabpanel"')), True)
+    check("game view: deep links parsed", all(t in app for t in ("#game\\/", "#games\\/")), True)
+    check("game view: board strip in html", 'id="gbar"' in html0, True)
+    check("card opens the game view, no hover tooltip", ("data-open" in app, "title=\"Implied" in app), (True, False))
+    check("proj gated by started()", "implCell(impl.away, live || done)" in app, True)
     sw = (ROOT / "sw.js").read_text("utf-8")
     check("sw skips api", 'startsWith("/api/")' in sw, True)
     html = (ROOT / "index.html").read_text("utf-8")
@@ -816,7 +887,7 @@ def test_public_hygiene():
 
 if __name__ == "__main__":
     for t in (test_impact, test_time, test_live_math, test_snapshot_shape, test_run_health, test_health_rule, test_fcs_playoff, test_jsonld, test_seo_escaping,
-              test_game_payload, test_hosted_api, test_labels, test_promo, test_rivalries, test_geocode, test_tba, test_pwa,
+              test_game_payload, test_player_box, test_hosted_api, test_labels, test_promo, test_rivalries, test_geocode, test_tba, test_pwa,
               test_public_hygiene):
         t()
     if FAILS:

@@ -112,14 +112,44 @@ games[]: { id, state, status, statusDetail, statusShort, period, clock,
   box[]: [label, away, home],
   leaders{away[],home[]}: {cat, name, line},
   drives[]: {team, period, start, result, desc, score}, current: drive | null,
-  winprob{points[] (home %, ≤80), quarters[[q, index]]} }
+  winprob{points[] (home %, ≤80), quarters[[q, index]]},
+  playerBox{ready, away[], home[]}: category {key, title, labels[≤14], long[], rows[≤40]: {id, name, no, pos, stats[]}, totals[]} }
 ```
+
+`playerBox` is built by `player_box()` from `boxscore.players`: ESPN's display strings only (cleaned and
+length-capped, never recomputed), known categories first (passing, rushing, receiving, fumbles, defensive,
+interceptions, kickReturns, puntReturns, kicking, punting), then any others in ESPN order; categories with no
+athletes are dropped and bad input gives `ready: false`, never an error. The Pro Football board's game payload
+carries the same key. `check.py` covers shape, caps, malformed input and the no-wagering-terms scan
+(`scripts/fixtures/summary_players.json` is a trimmed ESPN box).
 
 `game_payload()` reads ESPN's per-game summary and deliberately drops `odds`,
 `pickcenter`, `againstTheSpread` and `predictor`; `check.py` runs it over
 `scripts/fixtures/summary_final.json` and fails on any wagering term. The client
-opens it as a bottom sheet at `#game/<id>` (live and final cards only) and
-escapes every ESPN string with `esc()`.
+renders it in the game view and escapes every ESPN string with `esc()`.
+
+### Game view (app.js)
+
+A full-page view (`#gview`, `body.gmode` hides the board, which stays in the DOM so its scroll, filters and
+search survive). State is `tabs[]` (open game ids, at most 8, the least recently used tab that is not on
+screen is dropped for a 9th), `panes[]` (which tab each pane shows), the focused pane and the pane count
+(1 to 4, capped by width: 2 from 900 px, 3 and 4 from 1300 px, 4 is a 2x2 grid until 2000 px; narrow windows
+and the iPhone app always show one pane with the tab strip). Opening a game focuses its pane if it is on
+screen, else fills the first empty pane, else replaces the focused one. Each pane is a full sheet (score
+head, Scoring / Box / Players / Leaders / Drives, own scroll).
+
+- URL: `#game/<id>` (one game, kept for the app's deep links and old links; other tabs stay open) and
+  `#games/<id,id,..>?f=<focused>&n=<panes>&p=<pane ids>&s=<section>&t=home`. The page writes these with
+  `pushState` on entering from the board and `replaceState` after, so Back or Esc returns to the board. A
+  board fragment (`#live`, `#all`, ...) from the app shell leaves the game view.
+- Storage: `cfb_gameday_gtabs_v1` holds tab ids, pane ids, focus and pane count; ids not in the current
+  snapshot are dropped on load.
+- Polling: only panes on screen call `/api/game`, every 30 s (with the board's `/api/live` tick) for live
+  games; a hidden tab keeps its last data and refreshes when it comes back. `/api/live` is unchanged.
+- Players section: one table per category, player column sticky while stats scroll sideways, headers from
+  `long` (column key under each table), tabular digits, a Team totals row.
+- Keys: Esc, Ctrl+Tab, Alt+[ / Alt+], Alt+W, Alt+1 to Alt+4, arrows/Home/End in the tab strip; none use Cmd.
+  Tab strip is `tablist`/`tab`, each pane a `tabpanel`.
 
 ### Hosted variant (Vercel)
 
