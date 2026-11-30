@@ -267,7 +267,7 @@
   const used = {};        // id -> last-used counter, for the least-recently-used drop
   const paneHtmlCache = {};
   const SUBS = ["scoring", "box", "players", "leaders", "drives"];
-  let tabs = [], panes = [null], fp = 0, layout = 1, mode = "board", fromBoard = false, prevHash = "", boardScroll = 0, openerId = "", useTick = 0;
+  let tabs = [], panes = [null], fp = 0, layout = 1, mode = "board", fromBoard = false, prevHash = "", boardScroll = 0, openerId = "", useTick = 0, lastShape = "";
   const gstate = id => gv[id] || (gv[id] = { sub: "scoring", pteam: "away" });
   function paneCap() { const w = window.innerWidth; return w >= 1300 ? 4 : w >= 900 ? 2 : 1; }
   function effN() { return Math.max(1, Math.min(layout, paneCap())); }
@@ -364,6 +364,7 @@
   function showBoard() {
     if (mode !== "games") return;
     mode = "board";
+    document.title = baseTitle;
     document.body.classList.remove("gmode");
     const v = $("gview"); if (v) v.hidden = true;
     window.scrollTo(0, boardScroll);
@@ -381,15 +382,18 @@
   function closeTab(id) {
     const at = tabs.indexOf(id);
     if (at < 0) return;
+    const pi = panes.indexOf(id), wasFocus = mode === "games" && id === focusId();
     tabs.splice(at, 1);
     panes = panes.map(p => (p === id ? null : p));
+    const nb = tabs[Math.min(at, tabs.length - 1)];
+    if (wasFocus && pi >= 0 && nb && !panes.includes(nb)) panes[pi] = nb;
     delete gv[id]; delete paneHtmlCache[id];
     normalize();
     saveTabs();
     if (mode !== "games") { renderGbar(); return; }
     if (!tabs.length) { leaveGames(); return; }
     enterGames({ push: true, focus: false });
-    const next = document.getElementById("gt-" + tabs[Math.min(at, tabs.length - 1)]);
+    const next = document.getElementById("gt-" + focusId());
     if (next) next.focus({ preventScroll: true });
   }
   function setLayout(n) {
@@ -431,6 +435,7 @@
     enterGames({ push: true, focus: false });
   }
   function applyGameHash(p, e) {
+    if (e && mode === "games") fromBoard = false;   // the shell added its own history entry, so back() would land on the old game
     if (p.single) {
       addTab(p.single); touch(p.single);
       layout = 1; panes = [p.single]; fp = 0;
@@ -494,6 +499,11 @@
     el.addEventListener("click", onViewClick);
     el.addEventListener("change", e => { const s = e.target.closest("[data-gpick]"); if (s) assignPane(Number(s.dataset.gpick), s.value); });
     el.addEventListener("keydown", onTabKey);
+    el.addEventListener("toggle", e => {
+      const d = e.target, pane = d.closest && d.closest("[data-gid]");
+      if (!d.dataset || !d.dataset.pk || !pane) return;
+      const st = gstate(pane.dataset.gid); (st.keys || (st.keys = {}))[d.dataset.pk] = d.open;
+    }, true);
     return el;
   }
   function onViewClick(e) {
@@ -523,16 +533,27 @@
   }
   function updateBar() {
     const bar = $("gbarview"); if (!bar) return;
+    const fk = focusKey();
     bar.innerHTML = barHtml();
+    if (fk) { const el = document.querySelector(fk); if (el) el.focus({ preventScroll: true }); }
   }
   function markPanes() {
     document.querySelectorAll("#gpanes .gpane").forEach(el => el.classList.toggle("focus", effN() > 1 && Number(el.dataset.pane) === fpe()));
+  }
+  // Selector for the control that has focus inside the game view, so a rebuild can hand focus back.
+  function focusKey() {
+    const a = document.activeElement;
+    if (!a || !a.closest || !a.closest("#gview")) return "";
+    for (const k of ["data-gpick", "data-gtab", "data-gtabclose", "data-glayout", "data-gsub", "data-pteam"]) if (a.hasAttribute(k)) return `[${k}="${a.getAttribute(k)}"]`;
+    return "";
   }
   function renderView() {
     const el = viewEl();
     el.hidden = false;
     const memo = captureScroll();
     const n = effN(), many = n > 1;
+    lastShape = viewShape();
+    const fk = focusKey();
     const wrap = $("gpanes");
     wrap.className = `gpanes n${n}`;
     wrap.innerHTML = shownIds().map((id, i) => paneShell(many ? i : fp, id, many)).join("");
@@ -540,6 +561,7 @@
     updateBar();
     shownIds().forEach(id => { if (id) { paneUpdate(id, true); ensureLoaded(id); } });
     restoreScroll(memo);
+    if (fk) { const el2 = document.querySelector(fk); if (el2) el2.focus({ preventScroll: true }); }
     document.title = tabTitle();
   }
   const baseTitle = document.title;
@@ -571,7 +593,7 @@
     paneHtmlCache[id] = html;
     const memo = captureScroll();
     const ae = document.activeElement;
-    const keep = ae && host.contains(ae) ? (ae.hasAttribute("data-gsub") ? `[data-gsub="${ae.dataset.gsub}"]` : ae.hasAttribute("data-pteam") ? `[data-pteam="${ae.dataset.pteam}"]` : "") : "";
+    const keep = ae && host.contains(ae) ? (ae.hasAttribute("data-gsub") ? `[data-gsub="${ae.dataset.gsub}"]` : ae.hasAttribute("data-pteam") ? `[data-pteam="${ae.dataset.pteam}"]` : ae.classList.contains("pscroll") ? `.pscroll[aria-label="${ae.getAttribute("aria-label").replace(/"/g, "")}"]` : ae.tagName === "SUMMARY" && ae.parentElement.dataset.pk ? `details[data-pk="${ae.parentElement.dataset.pk}"] > summary` : "") : "";
     host.innerHTML = html;
     restoreScroll(memo);
     if (keep) { const b = host.querySelector(keep); if (b) b.focus({ preventScroll: true }); }
@@ -645,7 +667,7 @@
       const key = c.labels.map((l, i) => c.long[i] ? `<dt>${esc(l)}</dt><dd>${esc(c.long[i])}</dd>` : "").join("");
       return `<section class="pcat"><h3>${esc(c.title)} · ${esc(team.abbr || team.name)}</h3>
         <div class="pscroll" tabindex="0" role="region" aria-label="${esc(c.title)} stats, ${esc(team.name || team.abbr)}"><table class="ptab"><thead><tr><th scope="col" class="pname">Player</th>${head}</tr></thead><tbody>${rows}${tot}</tbody></table></div>
-        ${key ? `<details class="pkey"><summary>Column key</summary><dl>${key}</dl></details>` : ""}</section>`;
+        ${key ? `<details class="pkey" data-pk="${esc(side + ":" + c.key)}"${s.keys && s.keys[side + ":" + c.key] ? " open" : ""}><summary>Column key</summary><dl>${key}</dl></details>` : ""}</section>`;
     }).join("");
   }
   function gameBody(g, d, s) {
@@ -725,7 +747,17 @@
     else if (e.code === "KeyW") { e.preventDefault(); const f = focusId(); if (f) closeTab(f); }
     else if (/^Digit[1-4]$/.test(e.code)) { e.preventDefault(); setLayout(Number(e.code.slice(5))); }
   });
-  window.addEventListener("resize", () => { if (mode === "games") { normalize(); renderView(); } });
+  const viewShape = () => effN() + "|" + shownIds().join(",");
+  window.addEventListener("resize", () => {
+    if (mode !== "games") return;
+    normalize();
+    if (viewShape() !== lastShape) renderView(); else { updateBar(); markPanes(); }
+  });
+  // The iOS shell's Find Game command leaves the full-page game view first, since the search box lives on the board.
+  window.cfbFindGame = () => {
+    if (mode === "games") { fromBoard = false; history.replaceState(null, "", location.pathname + location.search + prevHash); showBoard(); }
+    const q = $("q"); if (q) { window.scrollTo(0, 0); q.focus(); q.select(); }
+  };
   function toggleStar(id) {
     if (stars.has(id)) stars.delete(id); else stars.add(id);
     localStorage.setItem(STAR_KEY, JSON.stringify([...stars]));
