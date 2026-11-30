@@ -230,6 +230,78 @@ console.log(JSON.stringify([hs.map(parseGameHash),
     check("liveDatesFor present", bool(src_dates), True)
 
 
+def test_game_view_logic():
+    """Pure game-view helpers from app.js, run under node: hash round trip, tab cap with LRU drop, focus after close, pane limits."""
+    node = shutil.which("node")
+    if not node:
+        print("node not found; skipping game view logic check")
+        return
+    src = (ROOT / "app.js").read_text("utf-8")
+    parts = []
+    for pat in (r"\n  const GID = .*?\n", r"\n  function esc\(.*?\n",
+                r"\n  function parseGameHash\(.*?\n  }\n", r"\n  function buildGameHash\(.*?\n  }\n",
+                r"\n  function normalizeState\(.*?\n  }\n", r"\n  function lruVictim\(.*?\n  }\n",
+                r"\n  function afterClose\(.*?\n  }\n", r"\n  function paneCapFor\(.*?\n", r"\n  function panesStacked\(.*?\n"):
+        m = re.search(pat, src, re.S)
+        if not m:
+            FAILS.append(f"could not extract {pat[:30]} from app.js")
+            return
+        parts.append(m.group(0))
+    parts.insert(1, "\nconst MAX_TABS = 8;\n")
+    ids = [str(401000000 + i) for i in range(1, 10)]
+    js = "".join(parts) + f"""
+const ids = {json.dumps(ids)};
+const out = {{}};
+// hash round trip: build -> parse -> same state
+const rt = (tabs, layout, panes, f, st) => {{
+  const h = buildGameHash(tabs, layout, panes, f, st), p = parseGameHash(h);
+  return [h, p];
+}};
+out.single = rt([ids[0]], 1, [ids[0]], ids[0], {{ sub: "scoring", pteam: "away" }});
+out.multi = rt([ids[0], ids[1], ids[2]], 2, [ids[0], ids[2]], ids[2], {{ sub: "players", pteam: "home" }});
+out.oneTabBox = rt([ids[0]], 1, [ids[0]], ids[0], {{ sub: "box", pteam: "away" }});
+out.four = rt(ids.slice(0, 4), 4, ids.slice(0, 4), ids[3], {{ sub: "scoring", pteam: "away" }});
+// tab cap: the 9th tab drops the least recently used tab that is not on screen
+const used = {{}}; ids.slice(0, 8).forEach((id, i) => used[id] = i + 1);
+out.lru = [lruVictim(ids.slice(0, 8), [ids[0], ids[1]], used), lruVictim(ids.slice(0, 8), [], used), lruVictim([ids[0]], [ids[0]], used) ?? null];
+used[ids[2]] = 99;
+out.lru2 = lruVictim(ids.slice(0, 8), [ids[0], ids[1]], used);
+out.cap = normalizeState({{ tabs: ids, layout: 1, panes: [ids[0]], fp: 0 }}).tabs.length;
+// focus after closing: the focused pane takes the neighbouring tab; an unfocused close leaves focus alone
+const t3 = [ids[0], ids[1], ids[2]];
+const c1 = afterClose(t3, [ids[0], ids[1]], ids[1], true), n1 = normalizeState({{ ...c1, layout: 2, fp: 1 }});
+out.closeFocused = [n1.tabs, n1.panes, n1.fp];
+const c2 = afterClose(t3, [ids[0], ids[1]], ids[0], false), n2 = normalizeState({{ ...c2, layout: 2, fp: 1 }});
+out.closeOther = [n2.tabs, n2.panes, n2.fp];
+const c3 = afterClose([ids[0], ids[1]], [ids[1]], ids[1], true), n3 = normalizeState({{ ...c3, layout: 1, fp: 0 }});
+out.closeLast = [n3.tabs, n3.panes, n3.fp];
+const c4 = afterClose([ids[0]], [ids[0]], ids[0], true);
+out.closeAll = [c4.tabs, c4.panes];
+out.caps = [500, 599, 600, 799, 800, 1024, 1299, 1300].map(w => [paneCapFor(w), panesStacked(w, 2), panesStacked(w, 1)]);
+console.log(JSON.stringify(out));
+"""
+    res = subprocess.run([node, "-e", js], capture_output=True, text=True)
+    if res.returncode != 0:
+        FAILS.append(f"node failed: {res.stderr.strip()[:300]}")
+        return
+    o = json.loads(res.stdout)
+    a, b, c, d = ids[0], ids[1], ids[2], ids[3]
+    check("game hash single", o["single"], [f"#game/{a}", {"single": a}])
+    check("game hash multi", o["multi"], [f"#games/{a},{b},{c}?f={c}&n=2&p={a},{c}&s=players&t=home",
+                                         {"ids": [a, b, c], "f": c, "n": 2, "p": [a, c], "s": "players", "t": "home"}])
+    check("game hash one tab on a sub", o["oneTabBox"], [f"#games/{a}?f={a}&s=box", {"ids": [a], "f": a, "n": 1, "p": [""], "s": "box", "t": ""}])
+    check("game hash four panes", o["four"][1], {"ids": ids[:4], "f": d, "n": 4, "p": ids[:4], "s": "", "t": ""})
+    check("tab cap is 8", o["cap"], 8)
+    check("lru drops the oldest tab that is not on screen", o["lru"], [c, a, None])
+    check("lru honours a recent use", o["lru2"], ids[3])
+    check("close focused tab: neighbour takes its pane", o["closeFocused"], [[a, c], [a, c], 1])
+    check("close another tab: focus stays", o["closeOther"], [[b, c], [c, b], 1])
+    check("close last tab of two", o["closeLast"], [[a], [a], 0])
+    check("close the only tab", o["closeAll"], [[], [None]])
+    check("pane caps by width", o["caps"], [[1, True, False], [1, True, False], [2, True, False], [2, True, False], [2, False, False],
+                                           [2, False, False], [2, False, False], [4, False, False]])
+
+
 def test_snapshot_shape():
     try:
         data = json.loads((ROOT / "games.json").read_text("utf-8"))
@@ -487,6 +559,7 @@ def test_player_box():
     check("playerBox label cap", (len(w["labels"]), max(len(x) for x in w["labels"])), (14, 10))
     check("playerBox long padded and capped", (len(w["long"]), len(w["long"][0]), w["long"][1]), (14, 48, ""))
     check("playerBox row cap", len(w["rows"]), 40)
+    check("playerBox cut table says how many players were dropped", (w["more"], "more" in out["away"][0]), (20, False))
     r = w["rows"][0]
     check("playerBox cells", (len(r["stats"]), len(r["stats"][0]), r["stats"][1:], r["name"], len(r["no"]), len(r["pos"])), (14, 12, [""] * 13, "P0 x", 4, 6))
     check("playerBox totals", (len(w["totals"]), len(w["totals"][0]), w["totals"][1]), (14, 12, ""))
@@ -886,7 +959,7 @@ def test_public_hygiene():
 
 
 if __name__ == "__main__":
-    for t in (test_impact, test_time, test_live_math, test_snapshot_shape, test_run_health, test_health_rule, test_fcs_playoff, test_jsonld, test_seo_escaping,
+    for t in (test_impact, test_time, test_live_math, test_game_view_logic, test_snapshot_shape, test_run_health, test_health_rule, test_fcs_playoff, test_jsonld, test_seo_escaping,
               test_game_payload, test_player_box, test_hosted_api, test_labels, test_promo, test_rivalries, test_geocode, test_tba, test_pwa,
               test_public_hygiene):
         t()

@@ -301,6 +301,13 @@ analytics, ad or AI services); REGIONS; REGULATED / PROTECTED MATERIAL; then one
 "No new data, accounts, or services". At 1.1.1 they run 3,896 of Apple's 4,000 characters, so the next version
 must first fold the oldest NEW IN paragraphs into one line.
 
+The live text sits only in App Store Connect (no local copy was kept). `metadata/version/1.1.2/review-notes.txt`
+is the 1.1.2 text (about 2,900 characters): the standard blocks rebuilt from the shape above, the 1.0.4 to 1.1
+paragraphs folded into one EARLIER VERSIONS line, then NEW IN 1.1.1 and NEW IN 1.1.2. Before applying it, compare
+with `asc review details-for-version` and keep any wording the live notes have that this file lacks. Apply with
+`asc review details-update --id <DETAIL_ID> --notes "$(cat metadata/version/1.1.2/review-notes.txt)"`; the
+release script does not read it.
+
 ```
 asc review details-for-version --version-id <VERSION_ID>          # detail id and current notes
 asc review details-update --id <DETAIL_ID> --notes "$(cat notes.txt)"

@@ -480,8 +480,12 @@ def _box_category(cat: dict, team: dict):
         return [clean_text(raw[i], 12) if i < len(raw) else "" for i in range(n)]
 
     rows = []
+    cut = 0
     for a in cat.get("athletes") or []:
-        if not isinstance(a, dict) or len(rows) >= BOX_ROWS:
+        if isinstance(a, dict) and len(rows) >= BOX_ROWS:
+            cut += 1
+            continue
+        if not isinstance(a, dict):
             continue
         ath = a.get("athlete") if isinstance(a.get("athlete"), dict) else {}
         name = clean_text(ath.get("displayName") or ath.get("shortName"), 48)
@@ -493,10 +497,13 @@ def _box_category(cat: dict, team: dict):
     if not rows:
         return None
     totals = cat.get("totals") if isinstance(cat.get("totals"), list) and cat.get("totals") else []
-    return {"key": key, "title": _box_title(key, cat.get("text"), team),
-            "labels": [clean_text(x, 10) for x in labels_raw[:n]],
-            "long": [clean_text(longs_raw[i], 48) if i < len(longs_raw) else "" for i in range(n)],
-            "rows": rows, "totals": cells(totals) if totals else []}
+    out = {"key": key, "title": _box_title(key, cat.get("text"), team),
+           "labels": [clean_text(x, 10) for x in labels_raw[:n]],
+           "long": [clean_text(longs_raw[i], 48) if i < len(longs_raw) else "" for i in range(n)],
+           "rows": rows, "totals": cells(totals) if totals else []}
+    if cut:
+        out["more"] = cut   # players past the row cap, so the page can say the table is cut
+    return out
 
 
 def player_box(summary: dict, side_of: dict) -> dict:

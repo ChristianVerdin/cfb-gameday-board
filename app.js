@@ -269,7 +269,10 @@
   const SUBS = ["scoring", "box", "players", "leaders", "drives"];
   let tabs = [], panes = [null], fp = 0, layout = 1, mode = "board", fromBoard = false, prevHash = "", boardScroll = 0, openerId = "", useTick = 0, lastShape = "";
   const gstate = id => gv[id] || (gv[id] = { sub: "scoring", pteam: "away" });
-  function paneCap() { const w = window.innerWidth; return w >= 1300 ? 4 : w >= 900 ? 2 : 1; }
+  // Pane limits by CSS width (the iOS shell's zoom shrinks it): phones keep one pane, 600+ gets two (side by side from 800, stacked rows below), 1300+ gets four.
+  function paneCapFor(w) { return w >= 1300 ? 4 : w >= 600 ? 2 : 1; }
+  function panesStacked(w, n) { return n === 2 && w < 800; }
+  function paneCap() { return paneCapFor(window.innerWidth); }
   function effN() { return Math.max(1, Math.min(layout, paneCap())); }
   function fpe() { return effN() > 1 && fp >= effN() ? 0 : fp; }
   function shownIds() { const n = effN(); return n === 1 ? [panes[fp] || panes.find(Boolean) || null] : panes.slice(0, n); }
@@ -283,27 +286,30 @@
     const q = new URLSearchParams(m[2] || "");
     return { ids: m[1].split(",").filter(x => GID.test(x)), f: q.get("f") || "", n: Number(q.get("n")) || 1, p: (q.get("p") || "").split(","), s: q.get("s") || "", t: q.get("t") || "" };
   }
-  function gameHashNow() {
-    const f = focusId(), st = f ? gstate(f) : null;
+  function buildGameHash(tabs, layout, panes, f, st) {
     if (tabs.length === 1 && layout === 1 && f && st.sub === "scoring") return "#game/" + f;
     return "#games/" + tabs.join(",") + "?f=" + (f || "") + (layout > 1 ? "&n=" + layout + "&p=" + panes.map(x => x || "").join(",") : "")
       + (st && st.sub !== "scoring" ? "&s=" + st.sub + (st.sub === "players" && st.pteam === "home" ? "&t=home" : "") : "");
   }
+  function gameHashNow() { const f = focusId(); return buildGameHash(tabs, layout, panes, f, f ? gstate(f) : null); }
   // Keep the pane list consistent with the tabs: no stale or duplicate ids, empty panes filled from tabs not on screen.
-  function normalize() {
-    tabs = [...new Set(tabs)].slice(0, MAX_TABS);
-    layout = Math.min(4, Math.max(1, layout | 0));
+  function normalizeState(st) {
+    const t = [...new Set(st.tabs)].slice(0, MAX_TABS);
+    const layout = Math.min(4, Math.max(1, st.layout | 0));
     const seen = new Set();
-    panes = Array.from({ length: layout }, (_, i) => {
-      const id = panes[i];
-      if (!id || !tabs.includes(id) || seen.has(id)) return null;
+    let panes = Array.from({ length: layout }, (_, i) => {
+      const id = st.panes[i];
+      if (!id || !t.includes(id) || seen.has(id)) return null;
       seen.add(id); return id;
     });
-    const spare = tabs.filter(id => !seen.has(id));
+    const spare = t.filter(id => !seen.has(id));
     panes = panes.map(id => id || spare.shift() || null);
+    let fp = st.fp;
     if (fp >= layout || fp < 0) fp = 0;
     if (!panes[fp]) { const j = panes.findIndex(Boolean); fp = j < 0 ? 0 : j; }
+    return { tabs: t, layout, panes, fp };
   }
+  function normalize() { ({ tabs, layout, panes, fp } = normalizeState({ tabs, layout, panes, fp })); }
   function saveTabs() {
     const keep = id => (gameIds.has(id) ? id : null);
     try { localStorage.setItem(TABS_KEY, JSON.stringify({ tabs: tabs.filter(keep), panes: panes.map(keep), fp, n: layout })); } catch (e) {}
@@ -320,11 +326,14 @@
     } catch (e) {}
   }
   function touch(id) { used[id] = ++useTick; }
+  // The tab to drop when the cap is hit: the least recently used one that is not on screen.
+  function lruVictim(tabs, onScreen, used) {
+    return tabs.filter(t => !onScreen.includes(t)).sort((a, b) => (used[a] || 0) - (used[b] || 0))[0];
+  }
   function addTab(id) {
     if (tabs.includes(id)) return;
     if (tabs.length >= MAX_TABS) {
-      const onScreen = new Set(shownIds());
-      const victim = tabs.filter(t => !onScreen.has(t)).sort((a, b) => (used[a] || 0) - (used[b] || 0))[0];
+      const victim = lruVictim(tabs, shownIds(), used);
       if (victim) { tabs.splice(tabs.indexOf(victim), 1); panes = panes.map(p => (p === victim ? null : p)); delete gv[victim]; delete paneHtmlCache[victim]; }
     }
     tabs.push(id);
@@ -379,14 +388,20 @@
     history.replaceState(null, "", location.pathname + location.search + prevHash);
     showBoard();
   }
+  // Tabs and panes after closing id: a closed focused pane is refilled with the neighbouring tab, so focus stays put.
+  function afterClose(tabs, panes, id, wasFocus) {
+    const at = tabs.indexOf(id), pi = panes.indexOf(id);
+    const t = tabs.filter(x => x !== id);
+    const p = panes.map(x => (x === id ? null : x));
+    const nb = t[Math.min(at, t.length - 1)];
+    if (wasFocus && pi >= 0 && nb && !p.includes(nb)) p[pi] = nb;
+    return { tabs: t, panes: p };
+  }
   function closeTab(id) {
     const at = tabs.indexOf(id);
     if (at < 0) return;
-    const pi = panes.indexOf(id), wasFocus = mode === "games" && id === focusId();
-    tabs.splice(at, 1);
-    panes = panes.map(p => (p === id ? null : p));
-    const nb = tabs[Math.min(at, tabs.length - 1)];
-    if (wasFocus && pi >= 0 && nb && !panes.includes(nb)) panes[pi] = nb;
+    const wasFocus = mode === "games" && id === focusId();
+    ({ tabs, panes } = afterClose(tabs, panes, id, wasFocus));
     delete gv[id]; delete paneHtmlCache[id];
     normalize();
     saveTabs();
@@ -471,8 +486,8 @@
   }
   function barHtml() {
     const cap = paneCap();
-    const lay = cap > 1 ? `<div class="glayout" role="group" aria-label="Panes on screen"><span class="glab">Panes</span>${[1, 2, 3, 4].filter(n => n <= cap).map(n =>
-      `<button class="fbtn ${effN() === n ? "active" : ""}" data-glayout="${n}" aria-pressed="${effN() === n}" aria-label="${n} pane${n > 1 ? "s" : ""}">${n}</button>`).join("")}</div>` : "";
+    const lay = cap > 1 ? `<div class="glayout" role="group" aria-label="Panes on screen"><span class="glab">Panes</span>${[1, 2, 3, 4].map(n =>
+      `<button class="fbtn ${effN() === n ? "active" : ""}" data-glayout="${n}" aria-pressed="${effN() === n}" ${n > cap ? `disabled title="Needs a wider window"` : ""} aria-label="${n} pane${n > 1 ? "s" : ""}${n > cap ? ", needs a wider window" : ""}">${n}</button>`).join("")}${cap < 4 ? `<span class="glhint">3-4 need a wider window</span>` : ""}</div>` : "";
     return `<button class="fbtn gback" data-gboard aria-label="Back to the board">‹ Board</button>
       <div class="gtabstrip" role="tablist" aria-label="Open games">${tabs.map(tabHtml).join("")}</div>${lay}`;
   }
@@ -555,7 +570,7 @@
     lastShape = viewShape();
     const fk = focusKey();
     const wrap = $("gpanes");
-    wrap.className = `gpanes n${n}`;
+    wrap.className = `gpanes n${n}${panesStacked(window.innerWidth, n) ? " rows" : ""}`;
     wrap.innerHTML = shownIds().map((id, i) => paneShell(many ? i : fp, id, many)).join("");
     for (const k of Object.keys(paneHtmlCache)) delete paneHtmlCache[k];
     updateBar();
@@ -667,6 +682,7 @@
       const key = c.labels.map((l, i) => c.long[i] ? `<dt>${esc(l)}</dt><dd>${esc(c.long[i])}</dd>` : "").join("");
       return `<section class="pcat"><h3>${esc(c.title)} · ${esc(team.abbr || team.name)}</h3>
         <div class="pscroll" tabindex="0" role="region" aria-label="${esc(c.title)} stats, ${esc(team.name || team.abbr)}"><table class="ptab"><thead><tr><th scope="col" class="pname">Player</th>${head}</tr></thead><tbody>${rows}${tot}</tbody></table></div>
+        ${Number(c.more) > 0 ? `<p class="pmore">Showing first ${c.rows.length} players</p>` : ""}
         ${key ? `<details class="pkey" data-pk="${esc(side + ":" + c.key)}"${s.keys && s.keys[side + ":" + c.key] ? " open" : ""}><summary>Column key</summary><dl>${key}</dl></details>` : ""}</section>`;
     }).join("");
   }
@@ -747,7 +763,7 @@
     else if (e.code === "KeyW") { e.preventDefault(); const f = focusId(); if (f) closeTab(f); }
     else if (/^Digit[1-4]$/.test(e.code)) { e.preventDefault(); setLayout(Number(e.code.slice(5))); }
   });
-  const viewShape = () => effN() + "|" + shownIds().join(",");
+  const viewShape = () => effN() + (panesStacked(window.innerWidth, effN()) ? "r" : "c") + "|" + shownIds().join(",");
   window.addEventListener("resize", () => {
     if (mode !== "games") return;
     normalize();

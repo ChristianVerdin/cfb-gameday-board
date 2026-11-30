@@ -822,6 +822,7 @@ def test_player_box_synthetic(check):
     check("order: known first, others in ESPN order", [c["key"] for c in pb["away"]], ["rushing", "punting", "oddThing", "fooBarBaz"])
     rush = pb["away"][0]
     check("rows capped", len(rush["rows"]), 40)
+    check("cut table carries the dropped count", rush.get("more"), 20)
     check("stats padded to labels", rush["rows"][0]["stats"], ["1", ""])
     check("long padded with empty", rush["long"], ["Carries", ""])
     check("empty totals", rush["totals"], [])

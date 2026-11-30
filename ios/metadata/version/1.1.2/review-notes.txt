@@ -1,0 +1,15 @@
+CFB GameDay Board is a one-screen information display for NCAA FBS college football Saturdays: venue, kickoff time, kickoff-hour stadium weather, TV network, the publicly posted point spread and total, then live scores and cover/total state during games. Free, no ads, no accounts, no data collected. Not a sportsbook: no wagers, no payments, no sportsbook links, not betting advice. Rated 18+ because it shows publicly posted lines.
+
+SETUP: none. No login, credentials, or sample files. Launch and the Board tab loads the week's slate. Board, Live, Starred are native tabs over the same board; About is native. Pull down to refresh. Live scores appear Thursday to Saturday in season; otherwise the board shows the upcoming slate and the Live tab shows the latest finals.
+
+EXTERNAL SERVICES: our backend at https://cfbgameday.app (Vercel); ESPN's public college football scoreboard feed (schedules, scores, logos, posted lines, box scores; read-only); Open-Meteo (kickoff-hour weather at stadium coordinates; read-only, no key); Apple Maps opens outside the app for venues. No auth, payment, analytics, ad, or AI services.
+
+REGIONS: identical in every region. US college football content, all times in US Central.
+
+REGULATED / PROTECTED MATERIAL: none. Odds shown are ESPN's public data with attribution; scores, schedules, and logos are ESPN's public data; weather is Open-Meteo's open API.
+
+EARLIER VERSIONS (1.0.4 to 1.1): iPad and Mac layouts and a resizable Mac window; Home Screen quick actions (Live Games, Starred, By TV, Rivalry Games); cfbgameday:// and cfbgameday.app links that open the board; Home Screen and Lock Screen widgets (scores, kickoff times, TV, forecast); in-app events. None added data, accounts, or services.
+
+NEW IN 1.1.1: Apple privacy manifests for the app and widget. Links to the privacy and support pages open in Safari so the app stays on the board. No new data, accounts, or services.
+
+NEW IN 1.1.2: (1) Zoom. Pinch on iPhone, iPad or Mac (Designed for iPad), or View menu > Zoom In, Zoom Out, Actual Size (Command-Equals, Command-Minus, Command-0); 50% to 300%, remembered. (2) Game view. Tap Game on any live or final card to open it as a full page with Scoring, Box, Players, Leaders and Drives. Opening more games adds tabs (up to eight; the least recently used closes first); Back or Board returns to the board. The Panes buttons show 1 to 4 games at once in a wide window (iPad, Mac); a medium window shows two, side by side or stacked, and a phone shows one pane with tabs. (3) Players. The Players section lists every player's stats for each team, as ESPN publishes them, with team totals. Command-1 returns to the board from a game. All of this is the same ESPN public box-score feed already listed above, shown on the existing board page. No new data, accounts, or services.

@@ -387,7 +387,7 @@
     const tot = strs(c.totals);
     const totCellsHtml = Array.from({ length: n }, (_, i) => `<td class="ns-n">${esc(tot[i] == null ? "" : tot[i])}</td>`).join("");
     const totHtml = tot.length ? `<tr class="ns-ptot"><th scope="row">Total</th>${totCellsHtml}</tr>` : "";
-    return `<div class="ns-pw"><table class="ns-pt ns-at" aria-label="${esc(String(c.title || c.key) + ", " + d.teams[side].abbr)}"><thead><tr><th scope="col" class="ns-pn">Player</th>${headHtml}</tr></thead><tbody>${bodyHtml}${totHtml}</tbody></table></div>`;
+    return `<div class="ns-pw"><table class="ns-pt ns-at" aria-label="${esc(String(c.title || c.key) + ", " + d.teams[side].abbr)}"><thead><tr><th scope="col" class="ns-pn">Player</th>${headHtml}</tr></thead><tbody>${bodyHtml}${totHtml}</tbody></table></div>${Number(c.more) > 0 ? `<p class="ns-note">Showing first ${int(rowsOf(c.rows).length)} players</p>` : ""}`;
   }
   function allStatsHtml(d, ui, flash) {
     const fl = flash || new Set(), sides = sidesOf(ui), seen = [], titles = {};

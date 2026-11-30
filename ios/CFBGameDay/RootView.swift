@@ -26,7 +26,7 @@ struct RootView: View {
         }
         .tint(.yellow)
         .focusedSceneValue(\.boardActions, BoardActions(
-            select: { tab = $0 },
+            select: select,
             reload: { container.reload() },
             find: {
                 if tab.fragment == nil { tab = .board }
@@ -61,6 +61,14 @@ struct RootView: View {
                 requestReview()
             }
         }
+    }
+
+    /// Command-1...4. A different tab switches (onChange loads its view). The tab already selected re-shows its own
+    /// view, which also takes the page back from a full-page game to the board; onChange does not fire for that.
+    private func select(_ t: BoardTab) {
+        guard t == tab else { tab = t; return }
+        if t == .board { boardFragment = BoardTab.board.fragment ?? "all" }
+        if let fragment = fragment(for: t) { container.show(fragment: fragment, reapply: true) }
     }
 
     private func fragment(for t: BoardTab) -> String? {

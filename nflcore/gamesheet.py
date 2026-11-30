@@ -404,8 +404,12 @@ def _pbox_cat(cat: dict, team: dict) -> dict | None:
     n = min(len(labels_raw), PBOX_LABELS)
     aths = cat.get("athletes") if isinstance(cat.get("athletes"), list) else []
     rows = []
+    cut = 0
     for a in aths:
-        if not isinstance(a, dict) or len(rows) >= PBOX_ROWS:
+        if isinstance(a, dict) and len(rows) >= PBOX_ROWS:
+            cut += 1
+            continue
+        if not isinstance(a, dict):
             continue
         ath = a.get("athlete") if isinstance(a.get("athlete"), dict) else {}
         pos = ath.get("position") if isinstance(ath.get("position"), dict) else {}
@@ -415,9 +419,12 @@ def _pbox_cat(cat: dict, team: dict) -> dict | None:
     if not key or not rows:
         return None
     tot = cat.get("totals")
-    return {"key": key, "title": _pbox_title(key, cat, team), "labels": _cells(labels_raw, n, PBOX_LABEL_LEN),
-            "long": _cells(cat.get("descriptions"), n, PBOX_LONG), "rows": rows,
-            "totals": _cells(tot, n, PBOX_CELL) if isinstance(tot, list) and tot else []}
+    out = {"key": key, "title": _pbox_title(key, cat, team), "labels": _cells(labels_raw, n, PBOX_LABEL_LEN),
+           "long": _cells(cat.get("descriptions"), n, PBOX_LONG), "rows": rows,
+           "totals": _cells(tot, n, PBOX_CELL) if isinstance(tot, list) and tot else []}
+    if cut:
+        out["more"] = cut   # players past the row cap, so the page can say the table is cut
+    return out
 
 
 def _pbox_side(t: dict) -> list[dict]:
