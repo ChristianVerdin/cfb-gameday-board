@@ -2,7 +2,7 @@
 
 Live listing: https://apps.apple.com/us/app/cfb-gameday-board/id6809035228 (short form
 `https://apps.apple.com/app/id6809035228`), published by Hoyne Labs LLC (seller name "Hoyne Labs"),
-175 territories. Live state, ids of whatever is in flight, and what to do next: `../CONTEXT.md`.
+173 territories (China mainland and Hong Kong off since 2026-11-28). Live state, ids of whatever is in flight, and what to do next: `../CONTEXT.md`.
 
 Where the listing lives:
 - Version copy (description, keywords, What's New, URLs): `metadata/version/<version>/en-US.json`,
@@ -24,8 +24,8 @@ Nothing in the listing promises wagering, picks, or "locks". Keep it that way th
 | 1.0.4 (7) | 10-14 | 10-15 | Home Screen quick actions |
 | 1.0.5 (8) | 10-20, with six in-app events | 10-20 | Rivalry Games quick action, `cfbgameday://` deep links |
 | 1.1.0 (9) | 10-21 | 10-22 | Today's Games widget, universal links, sixth screenshot |
-| 1.1.1 (10) | 11-27 | pending review | Privacy manifests for the app and widget; site pages other than the board open in Safari |
-| 1.1.2 | not submitted | | Page zoom (View menu, Command-=/Minus/0, pinch, 50-300%, saved). Mac trackpad pinch and the shifted Command-Plus chord are untested (axe cannot send them): verify on a Mac before listing it. Pinch is listed for iPhone and iPad only until then. Add tabs, side-by-side games and full player stats to What's New only once the web board has them live |
+| 1.1.1 (10) | 11-27; withdrawn by cv and resubmitted 11-28 | 11-29 | Privacy manifests for the app and widget; site pages other than the board open in Safari |
+| 1.1.2 (11) | 11-29 | 11-30 | Page zoom (View menu, Command-=/Minus/0, pinch, 50-300%, saved); Command-1 leaves a game view. What's New also describes the web board's game tabs, side-by-side games and full player stats, live since 11-29. Mac trackpad pinch and the shifted Command-Plus chord are still unverified on a real Mac (axe cannot send them), so the listing names pinch for iPhone and iPad only |
 
 All dates 2026, Central. From 1.0.1 every version has used release type `AFTER_APPROVAL`, so approval
 is the release; Apple's lookup API and store page can lag ASC's `READY_FOR_SALE` by up to a day.

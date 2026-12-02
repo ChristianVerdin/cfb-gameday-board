@@ -11,14 +11,14 @@ Dark, mobile-first, ESPN-style cards. No build step, no framework, no accounts.
 
 How it works and why it is built this way, in a five-minute read: [case study](docs/CASE_STUDY.md).
 
-_Last updated 2026-11-29 19:45 CT. The live board holds Rivalry Week (69 games, Tue 11/24 to Sat 11/28), from the snapshot generated 2026-11-28 14:41 CT. The pro football board has been live at /nfl since 2026-11-15. iOS 1.1.1 (privacy manifests, and site pages other than the board open in Safari) has been live since 2026-11-29 12:21 CT._
+_Last updated 2026-12-02 15:00 CT. The live board holds Championship Week (10 conference title games, Fri 12/4 and Sat 12/5), from the snapshot generated 2026-12-02 07:02 CT. The pro football board has been live at /nfl since 2026-11-15. iOS 1.1.2 (page zoom from 50% to 300%) has been live since 2026-11-30 08:40 CT._
 
 - **Web:** https://cfbgameday.app. Deploys from `main` on every push. The
   snapshot rebuilds itself seven times a week via GitHub Actions (two on Tuesday, Wed,
   Thu, Fri and two on Saturday), each well ahead of kickoff, and heals itself if a run
   drops kickoff forecasts.
 - **iPhone, iPad and Mac:** SwiftUI shell around the same board, in `ios/`. On the App Store
-  since 2026-09-10, currently 1.1.1 (Today's Games widget and universal links since
+  since 2026-09-10, currently 1.1.2 (page zoom since 1.1.2, 2026-11-30; Today's Games widget and universal links since
   1.1, 2026-10-22); Rivalry Games quick action and `cfbgameday://` links since 1.0.5 (2026-10-20),
   iPad and a resizable Mac window since 1.0.3 (2026-10-10):
   https://apps.apple.com/app/id6809035228
@@ -72,7 +72,9 @@ It is separate code (`nflcore/`, `api/nfl/`, `nfl/`, `scripts/nfl/`, checks in `
 - Reloads by itself when you return to a slate that has gone stale.
 - iPad: any orientation, two or three columns on a wide screen. Mac (Apple silicon): a resizable window.
 - Board menu on iPad and Mac: Command-1 to 4 switch tabs, Command-F finds a game,
-  Command-R reloads.
+  Command-R reloads. Command-1 also closes an open game and returns to the board.
+- Zoom (from 1.1.2): 50% to 300%, by pinching on iPhone and iPad, or with the View menu and
+  Command-Equals, Command-Minus and Command-0. The level is remembered.
 - Home Screen quick actions (from 1.0.4): long-press the icon for Live Games, Starred,
   By TV, or Rivalry Games (from 1.0.5).
 - `cfbgameday://` links (from 1.0.5) open the app on a view: `rivalry`, `live`, `starred`,
@@ -135,7 +137,6 @@ needs the server because the browser cannot call ESPN directly.
 | `.github/workflows/pr-check.yml` | Runs `scripts/check.py` and `scripts/check_nfl.py` on pull requests |
 | `nfl/`, `nflcore/`, `api/nfl/`, `scripts/nfl/` | Pro football board at `/nfl` (stats only): client and its service worker, ESPN / weather / metrics code, the two Vercel functions, and the snapshot and metrics builders |
 | `scripts/check_nfl.py` | Offline checks for the pro football board and the repo guards (`scripts/nfl/checks/`) |
-| `scripts/release_ios_pfb.sh` | Pro football app: regenerate, archive, export, upload to TestFlight (never submits) |
 | `scripts/store_shots.py` | Captioned App Store screenshots from raw simulator captures |
 | `scripts/app_video.py`, `scripts/render_text.swift` | Narrated walkthrough and promo video recorded in the simulator; the Swift helper draws caption and end-card frames |
 | `privacy.html`, `support.html`, `site.css` | Public pages required for the App Store listing; shared stylesheet |
