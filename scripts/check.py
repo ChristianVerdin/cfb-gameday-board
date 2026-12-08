@@ -587,18 +587,22 @@ def test_hosted_api():
 
     snap_ids = sorted(server.GAME_IDS or [])
     fixture = json.loads((ROOT / "scripts/fixtures/summary_final.json").read_text("utf-8"))
+    # The failure cases get their own gated ids, so a one-game slate (Army-Navy week) runs every case.
+    id_404, id_5xx, id_net = "990000001", "990000002", "990000003"
 
     def fake_summary(gid):
         calls["summary"].append(gid)
-        if gid == snap_ids[1]:
+        if gid == id_404:
             raise server.UpstreamError("site.web.api.espn.com 404 Not Found :: http://sports.core.api.espn.pvt/x", 404)
-        if gid == snap_ids[2]:
+        if gid == id_5xx:
             raise server.UpstreamError("site.web.api.espn.com 503 Unavailable :: http://sports.core.api.espn.pvt/x", None)
-        if gid == snap_ids[3]:
+        if gid == id_net:
             raise OSError("timed out reaching site.api.espn.com")
         return fixture
 
     api_live.pull_date, api_game.pull_summary = fake_date, fake_summary
+    keep_ids = server.GAME_IDS
+    server.GAME_IDS = frozenset(snap_ids) | {id_404, id_5xx, id_net}
     servers = []
 
     def serve(handler_cls):
@@ -701,13 +705,14 @@ def test_hosted_api():
         game_case("no id", "/api/game", 400, PARAM, "bad id")
         game_case("bad id", "/api/game?id=1;ls", 400, PARAM, "bad id")
         game_case("unknown id (gate, no ESPN call)", "/api/game?id=123456789", 404, VAL, "unknown game")
-        game_case("espn 4xx", f"/api/game?id={snap_ids[1]}", 404, VAL, "unknown game", pulls=1)
-        game_case("espn 5xx", f"/api/game?id={snap_ids[2]}", 502, "public, max-age=0, s-maxage=30", "game detail unavailable", 1)
-        game_case("network error", f"/api/game?id={snap_ids[3]}", 502, "public, max-age=0, s-maxage=30", "game detail unavailable", 1)
+        game_case("espn 4xx", f"/api/game?id={id_404}", 404, VAL, "unknown game", pulls=1)
+        game_case("espn 5xx", f"/api/game?id={id_5xx}", 502, "public, max-age=0, s-maxage=30", "game detail unavailable", 1)
+        game_case("network error", f"/api/game?id={id_net}", 502, "public, max-age=0, s-maxage=30", "game detail unavailable", 1)
     finally:
         for h in servers:
             h.shutdown()
         api_live.pull_date, api_game.pull_summary = keep[0], keep[1]
+        server.GAME_IDS = keep_ids
     # pull_summary: 404 from both hosts is "unknown", a mixed or 5xx outcome is not
     real = server.fetch_json
     try:
