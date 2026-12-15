@@ -11,7 +11,7 @@ Dark, mobile-first, ESPN-style cards. No build step, no framework, no accounts.
 
 How it works and why it is built this way, in a five-minute read: [case study](docs/CASE_STUDY.md).
 
-_Last updated 2026-12-08 16:45 CT. The live board holds Week 15 (the Army-Navy Game, Sat 12/12), from the snapshot generated 2026-12-08 16:24 CT. The pro football board has been live at /nfl since 2026-11-15. iOS 1.1.2 (page zoom from 50% to 300%) has been live since 2026-11-30 08:40 CT._
+_Last updated 2026-12-15 12:15 CT. The live board holds bowl and playoff week (11 games, Tue 12/15 to Mon 12/21: eight bowls and the four College Football Playoff first-round games), from the snapshot generated 2026-12-15 12:04 CT. The pro football board has been live at /nfl since 2026-11-15. iOS 1.1.2 (page zoom from 50% to 300%) has been live since 2026-11-30 08:40 CT._
 
 - **Web:** https://cfbgameday.app. Deploys from `main` on every push. The
   snapshot rebuilds itself seven times a week via GitHub Actions (two on Tuesday, Wed,
