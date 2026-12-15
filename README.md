@@ -9,9 +9,9 @@ before kickoff and cover/total state once a game is live.
 
 Dark, mobile-first, ESPN-style cards. No build step, no framework, no accounts.
 
-How it works and why it is built this way, in a five-minute read: [case study](docs/CASE_STUDY.md).
+How to use the board, the app and the widget: [user guide](docs/USER_GUIDE.md). How it works and why it is built this way, in a five-minute read: [case study](docs/CASE_STUDY.md).
 
-_Last updated 2026-12-15 12:15 CT. The live board holds bowl and playoff week (11 games, Tue 12/15 to Mon 12/21: seven bowls and the four College Football Playoff first-round games), from the snapshot generated 2026-12-15 12:04 CT. The pro football board has been live at /nfl since 2026-11-15. iOS 1.1.2 (page zoom from 50% to 300%) has been live since 2026-11-30 08:40 CT._
+_Last updated 2026-12-15 13:40 CT. The live board holds bowl and playoff week (11 games, Tue 12/15 to Mon 12/21: seven bowls and the four College Football Playoff first-round games), from the snapshot generated 2026-12-15 12:04 CT. The pro football board has been live at /nfl since 2026-11-15. iOS 1.1.2 (page zoom from 50% to 300%) has been live since 2026-11-30 08:40 CT._
 
 - **Web:** https://cfbgameday.app. Deploys from `main` on every push. The
   snapshot rebuilds itself seven times a week via GitHub Actions (two on Tuesday, Wed,
@@ -23,14 +23,14 @@ _Last updated 2026-12-15 12:15 CT. The live board holds bowl and playoff week (1
   iPad and a resizable Mac window since 1.0.3 (2026-10-10):
   https://apps.apple.com/app/id6809035228
 
-<p align="center"><img src="docs/screenshots/desktop-saturday.png" width="880" alt="The web board on a Saturday: day and filter pills, the rivalry desk, the weather and travel desk, and three columns of game cards with kickoff-hour weather and posted lines"></p>
+<p align="center"><img src="docs/screenshots/desktop-board.png" width="880" alt="The web board in bowl and playoff week: day pills and filters, the weather and travel desk with three WATCH games and one UNDER, and the first row of bowl game cards with kickoff-hour weather and posted lines"></p>
 <p align="center">
-  <img src="docs/screenshots/iphone-saturday.png" width="200" alt="iPhone app, Saturday view: rivalry desk with Wagon Wheel and Floyd of Rosedale, then the weather desk">
-  <img src="docs/screenshots/iphone-card.png" width="200" alt="iPhone app: Indiana at Michigan card with venue, forecast, spread, total and moneyline">
-  <img src="docs/screenshots/iphone-game-sheet.png" width="200" alt="iPhone app: live game sheet with the line score and scoring summary">
-  <img src="docs/screenshots/iphone-widget.png" width="200" alt="Home Screen with the large Today's Games widget showing Saturday's Top 25 games">
+  <img src="docs/screenshots/iphone-board.png" width="200" alt="iPhone app, Saturday: the College Football Playoff first-round game Iowa at Tennessee with venue, forecast and posted line">
+  <img src="docs/screenshots/iphone-weather-desk.png" width="200" alt="iPhone app, all days: the weather and travel desk with showers, wind, cold and altitude notes">
+  <img src="docs/screenshots/iphone-search.png" width="200" alt="iPhone app: a search for BYU finds Indiana at BYU, 38 degrees at kickoff at 4,551 feet">
+  <img src="docs/screenshots/iphone-widget.png" width="200" alt="Home Screen with the medium Today's Games widget: Tuesday's two bowl games with kickoff time, TV and forecast">
 </p>
-<p align="center"><sub>Week 8, 2026, captured October 21: the Saturday slate on the web; in the iPhone app, the rivalry and weather desks, a game card, a live game sheet, and the Today's Games widget (1.1) on Top 25.</sub></p>
+<p align="center"><sub>Bowls &amp; Playoff week (2026-27), captured December 15 before kickoff: the web board on all days; in the iPhone app (1.1.2), Saturday's playoff games, the weather desk, search, and the Today's Games widget.</sub></p>
 
 ## Pro football board
 
@@ -40,6 +40,8 @@ A second board for pro football lives at https://cfbgameday.app/nfl, and it is *
 - a whip-around desk that ranks the live games worth switching to (red zone, one-score fourth quarters, two-minute drills, overtime);
 - a play-by-play game sheet with every drive, a drive tracker, ESPN win probability, the box score and leaders;
 - season matchup metrics from nflverse play-by-play (offense and defense EPA per play, success rate, pass rate over expected; CC BY 4.0).
+
+<p align="center"><img src="docs/screenshots/nfl-game-sheet.png" width="880" alt="Pro football board game sheet: Texans 19, Commanders 22 in overtime, with the line score by quarter and ESPN's win probability chart"></p>
 
 It is separate code (`nflcore/`, `api/nfl/`, `nfl/`, `scripts/nfl/`, checks in `scripts/check_nfl.py`). The snapshot and metrics rebuild through `nfl-refresh.yml` and `nfl-metrics.yml`. A native iOS companion app, Pro Football Board, is on the App Store (https://apps.apple.com/app/id6835216593); its source is at https://github.com/ChristianVerdin/pro-football-board. Independent and unofficial: not affiliated with the NFL or any team. Details: `docs/ARCHITECTURE.md`.
 
@@ -122,8 +124,9 @@ needs the server because the browser cannot call ESPN directly.
 | `games.json` | Same payload as plain JSON |
 | `server.py` | Static server + `/api/live` and `/api/game` ESPN proxies with per-date / per-game caches |
 | `scripts/refresh_week.py` | Rebuilds `games.json` / `games.js` for a new date range, plus the generated block in `index.html` and `sitemap.xml` |
+| `docs/USER_GUIDE.md` | How to use the board, the game view, the app, the widget and the pro football board |
 | `docs/ARCHITECTURE.md` | Snapshot vs live, ESPN endpoints, Open-Meteo process, weekly rebuild |
-| `docs/screenshots/` | The images in this README (live board and iOS simulator, Week 8 2026) |
+| `docs/screenshots/` | The images in this README and the user guide (live site and iOS simulator, bowl and playoff week, 2026-12-15) |
 | `docs/superpowers/` | Design specs and plans for larger features (e.g. the game sheet) |
 | `scripts/check.py` | Offline smoke test: flag table, CT kickoff, cover/total math, snapshot shape, structured data |
 | `scripts/run_summary.py` | Prints the build's counts and warnings as Markdown for the GitHub Actions step summary |
