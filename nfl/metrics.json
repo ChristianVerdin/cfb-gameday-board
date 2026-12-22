@@ -1,661 +1,661 @@
 {
  "v": 1,
- "generated_at": "2026-12-16T16:00:42-06:00",
+ "generated_at": "2026-12-22T14:14:15-06:00",
  "season": 2026,
- "through_week": 14,
+ "through_week": 15,
  "source": {
   "name": "nflverse",
   "file": "play_by_play_2026.csv.gz",
-  "last_modified": "Wed, 16 Dec 2026 10:01:40 GMT",
-  "etag": "\"0x8DF5B5B946E15D3\"",
-  "rows": 26711,
-  "games": 208,
+  "last_modified": "Tue, 22 Dec 2026 10:01:24 GMT",
+  "etag": "\"0x8DF601289E40771\"",
+  "rows": 28773,
+  "games": 224,
   "license": "CC-BY-4.0"
  },
  "filters": "REG season; pass or rush plays; EPA present; no kneels or spikes; no garbage-time filter",
  "league": {
   "epa_play": 0.02,
-  "sr": 0.447
+  "sr": 0.446
  },
  "teams": {
   "ARI": {
    "off": {
-    "epa": -0.041,
+    "epa": -0.05,
     "epa_rank": 26,
-    "sr": 0.448,
-    "sr_rank": 16,
-    "proe": -2.5,
-    "proe_rank": 22,
-    "plays": 852
+    "sr": 0.447,
+    "sr_rank": 15,
+    "proe": -2.6,
+    "proe_rank": 21,
+    "plays": 922
    },
    "def": {
-    "epa": 0.105,
+    "epa": 0.104,
     "epa_rank": 30,
-    "sr": 0.461,
-    "sr_rank": 21,
-    "plays": 816
+    "sr": 0.463,
+    "sr_rank": 25,
+    "plays": 886
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "ATL": {
    "off": {
-    "epa": -0.064,
+    "epa": -0.058,
     "epa_rank": 28,
-    "sr": 0.426,
-    "sr_rank": 23,
-    "proe": -5.1,
-    "proe_rank": 28,
-    "plays": 803
+    "sr": 0.425,
+    "sr_rank": 24,
+    "proe": -5.9,
+    "proe_rank": 29,
+    "plays": 880
    },
    "def": {
-    "epa": 0.04,
-    "epa_rank": 19,
-    "sr": 0.462,
-    "sr_rank": 22,
-    "plays": 859
+    "epa": 0.033,
+    "epa_rank": 18,
+    "sr": 0.457,
+    "sr_rank": 21,
+    "plays": 911
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "BAL": {
    "off": {
-    "epa": 0.01,
-    "epa_rank": 17,
-    "sr": 0.449,
-    "sr_rank": 15,
-    "proe": -3.3,
-    "proe_rank": 24,
-    "plays": 802
+    "epa": -0.004,
+    "epa_rank": 20,
+    "sr": 0.441,
+    "sr_rank": 17,
+    "proe": -2.8,
+    "proe_rank": 22,
+    "plays": 864
    },
    "def": {
-    "epa": 0.045,
-    "epa_rank": 21,
-    "sr": 0.463,
-    "sr_rank": 23,
-    "plays": 851
+    "epa": 0.028,
+    "epa_rank": 17,
+    "sr": 0.451,
+    "sr_rank": 17,
+    "plays": 931
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "BUF": {
    "off": {
-    "epa": 0.116,
-    "epa_rank": 4,
-    "sr": 0.49,
-    "sr_rank": 5,
-    "proe": -0.9,
-    "proe_rank": 17,
-    "plays": 860
+    "epa": 0.125,
+    "epa_rank": 3,
+    "sr": 0.489,
+    "sr_rank": 6,
+    "proe": -0.8,
+    "proe_rank": 15,
+    "plays": 921
    },
    "def": {
-    "epa": 0.021,
-    "epa_rank": 17,
-    "sr": 0.469,
+    "epa": 0.035,
+    "epa_rank": 19,
+    "sr": 0.468,
     "sr_rank": 26,
-    "plays": 835
+    "plays": 906
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "CAR": {
    "off": {
-    "epa": 0.073,
-    "epa_rank": 7,
-    "sr": 0.45,
-    "sr_rank": 14,
-    "proe": 1.6,
+    "epa": 0.095,
+    "epa_rank": 6,
+    "sr": 0.451,
+    "sr_rank": 13,
+    "proe": 1.3,
     "proe_rank": 7,
-    "plays": 884
+    "plays": 954
    },
    "def": {
     "epa": 0.055,
-    "epa_rank": 23,
-    "sr": 0.449,
-    "sr_rank": 17,
-    "plays": 878
+    "epa_rank": 25,
+    "sr": 0.452,
+    "sr_rank": 18,
+    "plays": 940
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "CHI": {
    "off": {
-    "epa": 0.046,
-    "epa_rank": 11,
-    "sr": 0.462,
-    "sr_rank": 8,
-    "proe": 0.5,
-    "proe_rank": 12,
-    "plays": 902
+    "epa": 0.057,
+    "epa_rank": 9,
+    "sr": 0.461,
+    "sr_rank": 9,
+    "proe": 0.6,
+    "proe_rank": 11,
+    "plays": 973
    },
    "def": {
-    "epa": -0.034,
-    "epa_rank": 8,
-    "sr": 0.42,
-    "sr_rank": 7,
-    "plays": 784
+    "epa": -0.013,
+    "epa_rank": 9,
+    "sr": 0.424,
+    "sr_rank": 10,
+    "plays": 845
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "CIN": {
    "off": {
-    "epa": 0.11,
+    "epa": 0.106,
     "epa_rank": 5,
     "sr": 0.496,
-    "sr_rank": 4,
-    "proe": 10.1,
+    "sr_rank": 5,
+    "proe": 9.4,
     "proe_rank": 1,
-    "plays": 825
+    "plays": 887
    },
    "def": {
-    "epa": 0.012,
-    "epa_rank": 13,
+    "epa": 0.039,
+    "epa_rank": 20,
     "sr": 0.458,
-    "sr_rank": 19,
-    "plays": 839
+    "sr_rank": 22,
+    "plays": 909
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "CLE": {
    "off": {
-    "epa": -0.011,
+    "epa": -0.01,
     "epa_rank": 22,
-    "sr": 0.44,
-    "sr_rank": 17,
+    "sr": 0.442,
+    "sr_rank": 16,
     "proe": 1.3,
-    "proe_rank": 8,
-    "plays": 841
+    "proe_rank": 7,
+    "plays": 901
    },
    "def": {
-    "epa": -0.021,
-    "epa_rank": 9,
+    "epa": -0.006,
+    "epa_rank": 11,
     "sr": 0.418,
-    "sr_rank": 5,
-    "plays": 833
+    "sr_rank": 6,
+    "plays": 888
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "DAL": {
    "off": {
-    "epa": 0.124,
-    "epa_rank": 3,
-    "sr": 0.498,
-    "sr_rank": 3,
+    "epa": 0.127,
+    "epa_rank": 2,
+    "sr": 0.502,
+    "sr_rank": 2,
     "proe": 1.3,
-    "proe_rank": 8,
-    "plays": 901
+    "proe_rank": 7,
+    "plays": 955
    },
    "def": {
-    "epa": 0.135,
+    "epa": 0.141,
     "epa_rank": 32,
-    "sr": 0.495,
-    "sr_rank": 31,
-    "plays": 859
+    "sr": 0.503,
+    "sr_rank": 32,
+    "plays": 924
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "DEN": {
    "off": {
-    "epa": 0.016,
-    "epa_rank": 16,
-    "sr": 0.419,
-    "sr_rank": 27,
-    "proe": 0.7,
+    "epa": 0.025,
+    "epa_rank": 15,
+    "sr": 0.427,
+    "sr_rank": 23,
+    "proe": 1.2,
     "proe_rank": 10,
-    "plays": 833
+    "plays": 894
    },
    "def": {
-    "epa": -0.019,
+    "epa": -0.012,
     "epa_rank": 10,
-    "sr": 0.41,
+    "sr": 0.412,
     "sr_rank": 4,
-    "plays": 877
+    "plays": 940
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "DET": {
    "off": {
-    "epa": 0.126,
-    "epa_rank": 2,
-    "sr": 0.505,
-    "sr_rank": 2,
-    "proe": 0.6,
-    "proe_rank": 11,
-    "plays": 858
+    "epa": 0.121,
+    "epa_rank": 4,
+    "sr": 0.497,
+    "sr_rank": 4,
+    "proe": -0.2,
+    "proe_rank": 14,
+    "plays": 914
    },
    "def": {
-    "epa": 0.06,
-    "epa_rank": 25,
-    "sr": 0.468,
-    "sr_rank": 25,
-    "plays": 881
+    "epa": 0.051,
+    "epa_rank": 24,
+    "sr": 0.473,
+    "sr_rank": 28,
+    "plays": 951
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "GB": {
    "off": {
-    "epa": 0.037,
-    "epa_rank": 12,
-    "sr": 0.429,
-    "sr_rank": 22,
-    "proe": 4.6,
+    "epa": 0.052,
+    "epa_rank": 10,
+    "sr": 0.436,
+    "sr_rank": 18,
+    "proe": 4.3,
     "proe_rank": 3,
-    "plays": 808
+    "plays": 877
    },
    "def": {
-    "epa": 0.007,
-    "epa_rank": 12,
-    "sr": 0.469,
-    "sr_rank": 26,
-    "plays": 894
+    "epa": 0.001,
+    "epa_rank": 13,
+    "sr": 0.461,
+    "sr_rank": 23,
+    "plays": 935
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "HOU": {
    "off": {
-    "epa": 0.054,
-    "epa_rank": 10,
-    "sr": 0.432,
-    "sr_rank": 20,
-    "proe": 3.0,
+    "epa": 0.028,
+    "epa_rank": 14,
+    "sr": 0.424,
+    "sr_rank": 25,
+    "proe": 3.7,
     "proe_rank": 5,
-    "plays": 875
+    "plays": 935
    },
    "def": {
-    "epa": 0.014,
-    "epa_rank": 14,
-    "sr": 0.419,
-    "sr_rank": 6,
-    "plays": 825
+    "epa": -0.002,
+    "epa_rank": 12,
+    "sr": 0.412,
+    "sr_rank": 4,
+    "plays": 893
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "IND": {
    "off": {
-    "epa": -0.078,
+    "epa": -0.076,
     "epa_rank": 30,
-    "sr": 0.418,
+    "sr": 0.412,
     "sr_rank": 28,
-    "proe": -4.1,
-    "proe_rank": 26,
-    "plays": 840
+    "proe": -4.7,
+    "proe_rank": 27,
+    "plays": 901
    },
    "def": {
     "epa": 0.019,
-    "epa_rank": 16,
-    "sr": 0.429,
-    "sr_rank": 10,
-    "plays": 788
+    "epa_rank": 15,
+    "sr": 0.434,
+    "sr_rank": 11,
+    "plays": 859
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "JAX": {
    "off": {
-    "epa": 0.065,
-    "epa_rank": 8,
-    "sr": 0.458,
-    "sr_rank": 10,
-    "proe": -0.9,
-    "proe_rank": 17,
-    "plays": 814
+    "epa": 0.045,
+    "epa_rank": 11,
+    "sr": 0.448,
+    "sr_rank": 14,
+    "proe": -2.5,
+    "proe_rank": 20,
+    "plays": 882
    },
    "def": {
-    "epa": -0.083,
-    "epa_rank": 2,
-    "sr": 0.405,
-    "sr_rank": 3,
-    "plays": 800
+    "epa": -0.102,
+    "epa_rank": 1,
+    "sr": 0.398,
+    "sr_rank": 2,
+    "plays": 860
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "KC": {
    "off": {
-    "epa": 0.102,
-    "epa_rank": 6,
-    "sr": 0.485,
+    "epa": 0.09,
+    "epa_rank": 7,
+    "sr": 0.481,
     "sr_rank": 7,
-    "proe": 5.0,
-    "proe_rank": 2,
-    "plays": 824
+    "proe": 4.2,
+    "proe_rank": 4,
+    "plays": 890
    },
    "def": {
-    "epa": -0.067,
-    "epa_rank": 4,
-    "sr": 0.421,
-    "sr_rank": 8,
-    "plays": 851
+    "epa": -0.062,
+    "epa_rank": 3,
+    "sr": 0.422,
+    "sr_rank": 7,
+    "plays": 927
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "LAC": {
    "off": {
-    "epa": -0.095,
+    "epa": -0.099,
     "epa_rank": 32,
-    "sr": 0.402,
-    "sr_rank": 30,
-    "proe": -8.3,
+    "sr": 0.406,
+    "sr_rank": 29,
+    "proe": -7.0,
     "proe_rank": 31,
-    "plays": 826
+    "plays": 895
    },
    "def": {
-    "epa": 0.046,
-    "epa_rank": 22,
-    "sr": 0.443,
+    "epa": 0.05,
+    "epa_rank": 23,
+    "sr": 0.444,
     "sr_rank": 15,
-    "plays": 830
+    "plays": 900
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "LAR": {
    "off": {
-    "epa": 0.055,
-    "epa_rank": 9,
-    "sr": 0.49,
-    "sr_rank": 5,
-    "proe": -1.1,
-    "proe_rank": 19,
-    "plays": 882
+    "epa": 0.066,
+    "epa_rank": 8,
+    "sr": 0.498,
+    "sr_rank": 3,
+    "proe": -1.0,
+    "proe_rank": 16,
+    "plays": 947
    },
    "def": {
-    "epa": -0.047,
-    "epa_rank": 5,
-    "sr": 0.427,
-    "sr_rank": 9,
-    "plays": 790
+    "epa": -0.033,
+    "epa_rank": 7,
+    "sr": 0.435,
+    "sr_rank": 12,
+    "plays": 844
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "LV": {
    "off": {
-    "epa": -0.006,
-    "epa_rank": 20,
-    "sr": 0.42,
+    "epa": 0.001,
+    "epa_rank": 19,
+    "sr": 0.421,
     "sr_rank": 26,
-    "proe": -2.5,
-    "proe_rank": 22,
-    "plays": 843
+    "proe": -2.9,
+    "proe_rank": 23,
+    "plays": 906
    },
    "def": {
-    "epa": 0.094,
+    "epa": 0.097,
     "epa_rank": 29,
-    "sr": 0.499,
-    "sr_rank": 32,
-    "plays": 842
+    "sr": 0.502,
+    "sr_rank": 31,
+    "plays": 903
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "MIA": {
    "off": {
-    "epa": -0.074,
-    "epa_rank": 29,
-    "sr": 0.382,
-    "sr_rank": 31,
-    "proe": -8.7,
+    "epa": -0.076,
+    "epa_rank": 30,
+    "sr": 0.377,
+    "sr_rank": 32,
+    "proe": -8.8,
     "proe_rank": 32,
-    "plays": 802
+    "plays": 843
    },
    "def": {
-    "epa": 0.072,
-    "epa_rank": 27,
-    "sr": 0.481,
-    "sr_rank": 29,
-    "plays": 794
+    "epa": 0.084,
+    "epa_rank": 28,
+    "sr": 0.483,
+    "sr_rank": 30,
+    "plays": 863
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "MIN": {
    "off": {
-    "epa": -0.054,
+    "epa": -0.055,
     "epa_rank": 27,
-    "sr": 0.421,
-    "sr_rank": 25,
-    "proe": 2.5,
+    "sr": 0.431,
+    "sr_rank": 21,
+    "proe": 2.7,
     "proe_rank": 6,
-    "plays": 805
+    "plays": 875
    },
    "def": {
-    "epa": -0.088,
-    "epa_rank": 1,
-    "sr": 0.397,
-    "sr_rank": 2,
-    "plays": 788
+    "epa": -0.08,
+    "epa_rank": 2,
+    "sr": 0.396,
+    "sr_rank": 1,
+    "plays": 844
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "NE": {
    "off": {
-    "epa": 0.025,
-    "epa_rank": 13,
-    "sr": 0.454,
+    "epa": 0.023,
+    "epa_rank": 16,
+    "sr": 0.452,
     "sr_rank": 12,
-    "proe": 0.2,
-    "proe_rank": 13,
-    "plays": 806
+    "proe": -1.0,
+    "proe_rank": 16,
+    "plays": 882
    },
    "def": {
-    "epa": 0.014,
+    "epa": 0.008,
     "epa_rank": 14,
-    "sr": 0.44,
-    "sr_rank": 14,
-    "plays": 825
+    "sr": 0.439,
+    "sr_rank": 13,
+    "plays": 891
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "NO": {
    "off": {
-    "epa": -0.021,
+    "epa": -0.019,
     "epa_rank": 23,
-    "sr": 0.426,
-    "sr_rank": 23,
-    "proe": 0.2,
-    "proe_rank": 13,
-    "plays": 883
+    "sr": 0.42,
+    "sr_rank": 27,
+    "proe": 0.4,
+    "proe_rank": 12,
+    "plays": 950
    },
    "def": {
-    "epa": 0.075,
-    "epa_rank": 28,
-    "sr": 0.463,
-    "sr_rank": 23,
-    "plays": 848
+    "epa": 0.056,
+    "epa_rank": 26,
+    "sr": 0.462,
+    "sr_rank": 24,
+    "plays": 915
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "NYG": {
    "off": {
-    "epa": 0.019,
-    "epa_rank": 15,
-    "sr": 0.433,
-    "sr_rank": 19,
-    "proe": -2.0,
-    "proe_rank": 21,
-    "plays": 855
+    "epa": 0.031,
+    "epa_rank": 12,
+    "sr": 0.432,
+    "sr_rank": 20,
+    "proe": -3.3,
+    "proe_rank": 24,
+    "plays": 910
    },
    "def": {
-    "epa": 0.042,
+    "epa": 0.039,
     "epa_rank": 20,
-    "sr": 0.444,
+    "sr": 0.446,
     "sr_rank": 16,
-    "plays": 822
+    "plays": 882
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "NYJ": {
    "off": {
-    "epa": 0.002,
-    "epa_rank": 19,
-    "sr": 0.455,
-    "sr_rank": 11,
-    "proe": -3.8,
+    "epa": 0.009,
+    "epa_rank": 17,
+    "sr": 0.458,
+    "sr_rank": 10,
+    "proe": -3.6,
     "proe_rank": 25,
-    "plays": 804
+    "plays": 874
    },
    "def": {
-    "epa": 0.059,
-    "epa_rank": 24,
-    "sr": 0.475,
-    "sr_rank": 28,
-    "plays": 835
+    "epa": 0.043,
+    "epa_rank": 22,
+    "sr": 0.472,
+    "sr_rank": 27,
+    "plays": 905
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "PHI": {
    "off": {
-    "epa": -0.079,
-    "epa_rank": 31,
-    "sr": 0.378,
-    "sr_rank": 32,
-    "proe": -1.7,
-    "proe_rank": 20,
-    "plays": 778
+    "epa": -0.068,
+    "epa_rank": 29,
+    "sr": 0.382,
+    "sr_rank": 31,
+    "proe": -2.2,
+    "proe_rank": 19,
+    "plays": 837
    },
    "def": {
-    "epa": 0.069,
-    "epa_rank": 26,
-    "sr": 0.449,
-    "sr_rank": 17,
-    "plays": 914
+    "epa": 0.076,
+    "epa_rank": 27,
+    "sr": 0.454,
+    "sr_rank": 19,
+    "plays": 973
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "PIT": {
    "off": {
-    "epa": -0.03,
+    "epa": -0.041,
     "epa_rank": 25,
-    "sr": 0.41,
-    "sr_rank": 29,
-    "proe": -0.8,
-    "proe_rank": 16,
-    "plays": 812
+    "sr": 0.402,
+    "sr_rank": 30,
+    "proe": -1.4,
+    "proe_rank": 18,
+    "plays": 892
    },
    "def": {
-    "epa": -0.039,
-    "epa_rank": 6,
-    "sr": 0.429,
-    "sr_rank": 10,
-    "plays": 814
+    "epa": -0.05,
+    "epa_rank": 5,
+    "sr": 0.422,
+    "sr_rank": 7,
+    "plays": 876
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "SEA": {
    "off": {
-    "epa": 0.021,
-    "epa_rank": 14,
-    "sr": 0.451,
-    "sr_rank": 13,
-    "proe": -6.3,
-    "proe_rank": 29,
-    "plays": 819
+    "epa": 0.031,
+    "epa_rank": 12,
+    "sr": 0.457,
+    "sr_rank": 11,
+    "proe": -5.7,
+    "proe_rank": 28,
+    "plays": 878
    },
    "def": {
-    "epa": -0.068,
-    "epa_rank": 3,
-    "sr": 0.396,
-    "sr_rank": 1,
-    "plays": 793
+    "epa": -0.058,
+    "epa_rank": 4,
+    "sr": 0.399,
+    "sr_rank": 3,
+    "plays": 852
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "SF": {
    "off": {
-    "epa": 0.189,
+    "epa": 0.182,
     "epa_rank": 1,
-    "sr": 0.527,
+    "sr": 0.521,
     "sr_rank": 1,
-    "proe": 4.1,
-    "proe_rank": 4,
-    "plays": 791
+    "proe": 4.5,
+    "proe_rank": 2,
+    "plays": 861
    },
    "def": {
-    "epa": -0.019,
-    "epa_rank": 10,
-    "sr": 0.438,
+    "epa": -0.028,
+    "epa_rank": 8,
+    "sr": 0.439,
     "sr_rank": 13,
-    "plays": 845
+    "plays": 914
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "TB": {
    "off": {
-    "epa": -0.024,
+    "epa": -0.035,
     "epa_rank": 24,
-    "sr": 0.432,
-    "sr_rank": 20,
-    "proe": -7.3,
+    "sr": 0.433,
+    "sr_rank": 19,
+    "proe": -6.9,
     "proe_rank": 30,
-    "plays": 864
+    "plays": 931
    },
    "def": {
-    "epa": -0.038,
-    "epa_rank": 7,
-    "sr": 0.43,
-    "sr_rank": 12,
-    "plays": 766
+    "epa": -0.034,
+    "epa_rank": 6,
+    "sr": 0.423,
+    "sr_rank": 9,
+    "plays": 833
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "TEN": {
    "off": {
-    "epa": -0.006,
+    "epa": -0.004,
     "epa_rank": 20,
-    "sr": 0.461,
-    "sr_rank": 9,
-    "proe": -4.5,
-    "proe_rank": 27,
-    "plays": 804
+    "sr": 0.464,
+    "sr_rank": 8,
+    "proe": -3.7,
+    "proe_rank": 26,
+    "plays": 875
    },
    "def": {
-    "epa": 0.116,
+    "epa": 0.105,
     "epa_rank": 31,
-    "sr": 0.493,
-    "sr_rank": 30,
-    "plays": 868
+    "sr": 0.482,
+    "sr_rank": 29,
+    "plays": 929
    },
-   "games": 13,
+   "games": 14,
    "small_sample": false
   },
   "WSH": {
    "off": {
-    "epa": 0.007,
+    "epa": 0.002,
     "epa_rank": 18,
-    "sr": 0.436,
-    "sr_rank": 18,
-    "proe": 0.1,
-    "proe_rank": 15,
-    "plays": 815
-   },
-   "def": {
-    "epa": 0.026,
-    "epa_rank": 18,
-    "sr": 0.459,
-    "sr_rank": 20,
+    "sr": 0.431,
+    "sr_rank": 21,
+    "proe": 0.3,
+    "proe_rank": 13,
     "plays": 867
    },
-   "games": 13,
+   "def": {
+    "epa": 0.023,
+    "epa_rank": 16,
+    "sr": 0.456,
+    "sr_rank": 20,
+    "plays": 944
+   },
+   "games": 14,
    "small_sample": false
   }
  }
