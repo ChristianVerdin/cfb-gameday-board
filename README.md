@@ -11,7 +11,7 @@ Dark, mobile-first, ESPN-style cards. No build step, no framework, no accounts.
 
 How to use the board, the app and the widget: [user guide](docs/USER_GUIDE.md). How it works and why it is built this way, in a five-minute read: [case study](docs/CASE_STUDY.md).
 
-_Last updated 2026-12-22 21:00 CT. The live board holds bowl season (16 bowl games, Tue 12/22 to Mon 12/28), from the snapshot generated 2026-12-22 20:35 CT. The pro football board has been live at /nfl since 2026-11-15. iOS 1.1.2 (page zoom from 50% to 300%) has been live since 2026-11-30 08:40 CT._
+_Last updated 2026-12-22 20:39 CT. The live board holds bowl season (16 bowl games, Tue 12/22 to Mon 12/28), from the snapshot generated 2026-12-22 20:35 CT. The pro football board has been live at /nfl since 2026-11-15. iOS 1.1.2 (page zoom from 50% to 300%) has been live since 2026-11-30 08:40 CT._
 
 - **Web:** https://cfbgameday.app. Deploys from `main` on every push. The
   snapshot rebuilds itself seven times a week via GitHub Actions (two on Tuesday, Wed,
