@@ -1,14 +1,14 @@
 {
  "v": 1,
- "generated_at": "2026-12-22T14:14:15-06:00",
+ "generated_at": "2026-12-23T13:45:57-06:00",
  "season": 2026,
  "through_week": 15,
  "source": {
   "name": "nflverse",
   "file": "play_by_play_2026.csv.gz",
-  "last_modified": "Tue, 22 Dec 2026 10:01:24 GMT",
-  "etag": "\"0x8DF601289E40771\"",
-  "rows": 28773,
+  "last_modified": "Wed, 23 Dec 2026 10:01:35 GMT",
+  "etag": "\"0x8DF60DBBABF4597\"",
+  "rows": 28772,
   "games": 224,
   "license": "CC-BY-4.0"
  },
@@ -320,13 +320,13 @@
   },
   "KC": {
    "off": {
-    "epa": 0.09,
+    "epa": 0.089,
     "epa_rank": 7,
-    "sr": 0.481,
+    "sr": 0.48,
     "sr_rank": 7,
-    "proe": 4.2,
-    "proe_rank": 4,
-    "plays": 890
+    "proe": 4.3,
+    "proe_rank": 3,
+    "plays": 889
    },
    "def": {
     "epa": -0.062,
@@ -451,9 +451,9 @@
    "def": {
     "epa": 0.008,
     "epa_rank": 14,
-    "sr": 0.439,
+    "sr": 0.438,
     "sr_rank": 13,
-    "plays": 891
+    "plays": 890
    },
    "games": 14,
    "small_sample": false
@@ -592,7 +592,7 @@
     "epa": -0.028,
     "epa_rank": 8,
     "sr": 0.439,
-    "sr_rank": 13,
+    "sr_rank": 14,
     "plays": 914
    },
    "games": 14,
