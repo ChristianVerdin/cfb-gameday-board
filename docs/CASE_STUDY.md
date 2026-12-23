@@ -35,7 +35,7 @@ the 2025 postseason through the real build on October 20 found every postseason 
 2025", Week 15 included, because the code read a league-level field. It now produces Rivalry Week,
 Championship Week, Bowl season, each playoff round and the National Championship.
 
-**The self-healing refresh.** A GitHub Action runs the build seven times a week: Tuesday at 4 AM and 10 AM,
+**The self-healing refresh.** A GitHub Action runs the build eight times a week: Monday at 4 AM, Tuesday at 4 AM and 10 AM,
 Wednesday at 1 PM, Thursday and Friday at 7 AM, and Saturday at 4 AM and 8 AM, Central daylight time. The crons
 are set in UTC, so from November to mid-March each run lands an hour earlier on the clock. Runs are scheduled hours early
 because GitHub starts scheduled runs late (5 hours 8 minutes once on this repo) and sometimes drops them.
@@ -52,7 +52,7 @@ of ESPN with a 20 second CDN cache, so one ESPN pull serves every viewer in that
 
 ```mermaid
 flowchart TD
-    A["GitHub Action, 7 runs a week"] --> B["refresh_week.py builds the snapshot"]
+    A["GitHub Action, 8 runs a week"] --> B["refresh_week.py builds the snapshot"]
     C["ESPN scoreboard"] --> B
     D["Open-Meteo kickoff-hour forecast"] --> B
     B --> E{"Kickoff forecasts lost?"}
@@ -130,8 +130,8 @@ analytics, how people use the site is unknown.
 There is no database and no always-on server, only a static snapshot in git and a stateless proxy for live
 scores. The site is static files plus one function, and it still shows the last snapshot offline. The costs
 are freshness and a dependence on GitHub's scheduler. Weather is as fresh as the last build, and the last
-scheduled run is Saturday morning. The rule is no fake live weather, so nothing updates forecasts between
-builds. Late or dropped cron runs are why there are seven runs a week, two of them backups.
+scheduled run before Saturday's games is Saturday morning. The rule is no fake live weather, so nothing updates forecasts between
+builds. Late or dropped cron runs are why there are eight runs a week, two of them backups.
 
 ## What comes next
 

@@ -134,7 +134,7 @@ The companion iPhone app, Pro Football Board, is on the App Store: https://apps.
 ## Where the data comes from
 
 - Scores, schedules, TV and posted lines: ESPN's public scoreboard. Lines are the DraftKings numbers ESPN publishes, shown for context.
-- Weather: Open-Meteo, the forecast for the venue city at the kickoff hour. The week's forecasts are rebuilt several times a week, last on Saturday morning; they are not live.
+- Weather: Open-Meteo, the forecast for the venue city at the kickoff hour. The week's forecasts are rebuilt several times a week, including Saturday morning and the morning of a Monday game; they are not live.
 - Pro football season metrics: nflverse (CC BY 4.0).
 
 CFB GameDay Board is an information display. It is not a sportsbook, it does not accept wagers or payments, and nothing on it is betting advice.

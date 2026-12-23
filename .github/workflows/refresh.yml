@@ -1,6 +1,6 @@
 name: Refresh slate snapshot
 
-# Seven runs a week, each with hours of lead time before it is needed.
+# Eight runs a week, each with hours of lead time before it is needed.
 # GitHub creates scheduled runs late under load - measured 5h08m and 2h52m late
 # on this repo in Sept 2026 - and may drop them entirely, so every cron sits well
 # ahead of its deadline rather than close to it.
@@ -14,9 +14,11 @@ name: Refresh slate snapshot
 #   Sat 4 AM CT  Saturday same-day weather (earliest kick is 11 AM CT)
 #   Sat 8 AM CT  backup for the 4 AM run - a dropped run cannot detect itself,
 #                and Saturday carries ~70 of the ~75 games
+#   Mon 4 AM CT  same-day lines and weather when Monday has a game (Labor Day, bowl Mondays,
+#                the title game); with nothing left to play it builds the coming Tue..Mon early
 #   Times above are CDT. Cron is UTC, so from the first Sunday of November to the second
 #   Sunday of March the same runs land an hour earlier in CST (Tue 3 AM + 9 AM, Wed noon,
-#   Thu/Fri 6 AM, Sat 3 AM + 7 AM); that only adds lead time, so nothing moves.
+#   Thu/Fri 6 AM, Sat 3 AM + 7 AM, Mon 3 AM); that only adds lead time, so nothing moves.
 # Commits games.json/games.js/index.html/sitemap.xml when they change; Vercel deploys the push.
 on:
   schedule:
@@ -27,6 +29,7 @@ on:
     - cron: "0 12 * * 5"
     - cron: "0 9 * * 6"
     - cron: "0 13 * * 6"
+    - cron: "0 9 * * 1"
   workflow_dispatch:
     inputs:
       start:

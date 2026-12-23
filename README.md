@@ -11,10 +11,10 @@ Dark, mobile-first, ESPN-style cards. No build step, no framework, no accounts.
 
 How to use the board, the app and the widget: [user guide](docs/USER_GUIDE.md). How it works and why it is built this way, in a five-minute read: [case study](docs/CASE_STUDY.md).
 
-_Last updated 2026-12-22 20:39 CT. The live board holds bowl season (16 bowl games, Tue 12/22 to Mon 12/28), from the snapshot generated 2026-12-22 20:35 CT. The pro football board has been live at /nfl since 2026-11-15. iOS 1.1.2 (page zoom from 50% to 300%) has been live since 2026-11-30 08:40 CT._
+_Last updated 2026-12-22 20:55 CT. The live board holds bowl season (16 bowl games, Tue 12/22 to Mon 12/28), from the snapshot generated 2026-12-22 20:35 CT. The pro football board has been live at /nfl since 2026-11-15. iOS 1.1.2 (page zoom from 50% to 300%) has been live since 2026-11-30 08:40 CT._
 
 - **Web:** https://cfbgameday.app. Deploys from `main` on every push. The
-  snapshot rebuilds itself seven times a week via GitHub Actions (two on Tuesday, Wed,
+  snapshot rebuilds itself eight times a week via GitHub Actions (Monday, two on Tuesday, Wed,
   Thu, Fri and two on Saturday), each well ahead of kickoff, and heals itself if a run
   drops kickoff forecasts.
 - **iPhone, iPad and Mac:** SwiftUI shell around the same board, in `ios/`. On the App Store
@@ -218,8 +218,9 @@ block in `index.html` and the `sitemap.xml` lastmod from the committed
 `games.json`, with no network calls at all. A normal run writes all four files,
 so commit `games.json games.js index.html sitemap.xml` together.
 
-The Action runs it seven times a week - Tue 4 AM with a Tue 10 AM backup, Wed 1 PM, Thu 7 AM,
-Fri 7 AM, Sat 4 AM and a Sat 8 AM backup. Each is scheduled hours ahead of when it is actually needed because
+The Action runs it eight times a week - Tue 4 AM with a Tue 10 AM backup, Wed 1 PM, Thu 7 AM,
+Fri 7 AM, Sat 4 AM and a Sat 8 AM backup, and Mon 4 AM (same-day lines and weather for a Monday game;
+with no Monday game it builds the coming week a day early). Each is scheduled hours ahead of when it is actually needed because
 GitHub creates scheduled runs late under load (measured 5h08m late once on this
 repo) and can drop them entirely.
 
@@ -249,7 +250,7 @@ posted line, not a live steam feed.
   changes without notice. `server.py` falls back across three ESPN hosts.
 - Weather is the Open-Meteo forecast for the venue city at the kickoff hour,
   captured when the snapshot was built. It updates with each scheduled rebuild
-  (the last one runs Saturday morning), not live.
+  (Saturday morning for Saturday's games, Monday morning for a Monday game), not live.
 - Geocoding is by city name, not stadium coordinates. Elevation comes from the
   geocoder, so it is the city's elevation, not the field's.
 - Odds come only from what ESPN exposes (DraftKings). No sportsbook scraping.
