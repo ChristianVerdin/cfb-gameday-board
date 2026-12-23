@@ -11,7 +11,7 @@ Dark, mobile-first, ESPN-style cards. No build step, no framework, no accounts.
 
 How to use the board, the app and the widget: [user guide](docs/USER_GUIDE.md). How it works and why it is built this way, in a five-minute read: [case study](docs/CASE_STUDY.md).
 
-_Last updated 2026-12-15 13:40 CT. The live board holds bowl and playoff week (11 games, Tue 12/15 to Mon 12/21: seven bowls and the four College Football Playoff first-round games), from the snapshot generated 2026-12-15 12:04 CT. The pro football board has been live at /nfl since 2026-11-15. iOS 1.1.2 (page zoom from 50% to 300%) has been live since 2026-11-30 08:40 CT._
+_Last updated 2026-12-22 21:00 CT. The live board holds bowl season (16 bowl games, Tue 12/22 to Mon 12/28), from the snapshot generated 2026-12-22 20:35 CT. The pro football board has been live at /nfl since 2026-11-15. iOS 1.1.2 (page zoom from 50% to 300%) has been live since 2026-11-30 08:40 CT._
 
 - **Web:** https://cfbgameday.app. Deploys from `main` on every push. The
   snapshot rebuilds itself seven times a week via GitHub Actions (two on Tuesday, Wed,
@@ -31,6 +31,8 @@ _Last updated 2026-12-15 13:40 CT. The live board holds bowl and playoff week (1
   <img src="docs/screenshots/iphone-widget.png" width="200" alt="Home Screen with the medium Today's Games widget: Tuesday's two bowl games with kickoff time, TV and forecast">
 </p>
 <p align="center"><sub>Bowls &amp; Playoff week (2026-27), captured December 15 before kickoff: the web board on all days; in the iPhone app (1.1.2), Saturday's playoff games, the weather desk, search, and the Today's Games widget.</sub></p>
+<p align="center"><img src="docs/screenshots/game-view-panes.png" width="880" alt="The game view with three games side by side: Arizona State 14, Washington 14, live in the second quarter, next to two finals, Georgia Southern 21, Toledo 13 and Miami (Ohio) 28, Delaware 9, each with its line score by quarter and every scoring play; the three games are also tabs across the top"></p>
+<p align="center"><sub>The game view, captured December 22 during a live bowl game: three games side by side, each one also a tab. It carries scores and stats, never lines.</sub></p>
 
 ## Pro football board
 
@@ -126,7 +128,7 @@ needs the server because the browser cannot call ESPN directly.
 | `scripts/refresh_week.py` | Rebuilds `games.json` / `games.js` for a new date range, plus the generated block in `index.html` and `sitemap.xml` |
 | `docs/USER_GUIDE.md` | How to use the board, the game view, the app, the widget and the pro football board |
 | `docs/ARCHITECTURE.md` | Snapshot vs live, ESPN endpoints, Open-Meteo process, weekly rebuild |
-| `docs/screenshots/` | The images in this README and the user guide (live site and iOS simulator, bowl and playoff week, 2026-12-15) |
+| `docs/screenshots/` | The images in this README and the user guide (live site and iOS simulator; the board from bowl and playoff week, 2026-12-15, the game view from a live bowl game, 2026-12-22) |
 | `docs/superpowers/` | Design specs and plans for larger features (e.g. the game sheet) |
 | `scripts/check.py` | Offline smoke test: flag table, CT kickoff, cover/total math, snapshot shape, structured data |
 | `scripts/run_summary.py` | Prints the build's counts and warnings as Markdown for the GitHub Actions step summary |
