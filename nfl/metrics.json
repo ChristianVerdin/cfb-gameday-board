@@ -1,13 +1,13 @@
 {
  "v": 1,
- "generated_at": "2026-12-29T15:04:28-06:00",
+ "generated_at": "2026-12-30T14:31:42-06:00",
  "season": 2026,
  "through_week": 16,
  "source": {
   "name": "nflverse",
   "file": "play_by_play_2026.csv.gz",
-  "last_modified": "Tue, 29 Dec 2026 10:01:24 GMT",
-  "etag": "\"0x8DF6592B2C107D7\"",
+  "last_modified": "Wed, 30 Dec 2026 10:01:49 GMT",
+  "etag": "\"0x8DF665BEBE3C659\"",
   "rows": 30816,
   "games": 240,
   "license": "CC-BY-4.0"
